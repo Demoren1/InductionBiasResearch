@@ -9,13 +9,15 @@ and Frobenius normalization. At each site, we divide the neurons into
 equal contiguous blocks. The block count is the largest divisor of the
 site width up to $16$.
 
-We optimize the four rotation fractions for 144 simultaneous
+The cross-correlation benchmark and the classification runs outside
+Aug-Omniglot fix $k=4$. We optimize the rotation fractions for 144 simultaneous
 perturbation updates and average the last 24 iterates. Each
 classification update uses 64 development episodes and compares
 refits at Adam rates 0.003 and 0.03 after 12, 75 and 300 steps.
 The two perturbations and the signed basis use the same episodes
 and starting values. Final selection evaluates the full development
-sample with the numerical refit settings below.
+sample with the numerical refit settings below. The Aug-Omniglot count
+search follows Appendix~\ref{app:aug-omniglot-matched}.
 
 \paragraph*{Alignment.}
 The $\operatorname{Align}$ step in Algorithm~\ref{alg:asrr} uses

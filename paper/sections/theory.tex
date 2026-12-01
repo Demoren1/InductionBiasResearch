@@ -227,8 +227,10 @@ constraints. Appendix~\ref{app:theory-pairs} proves both claims.
     For the Gram matrix $\mathbf A$, merging groups $E$ and $E'$ with relative sign
     $s\in\{-1,1\}$ has cost proportional to
     $\frac{|E||E'|}{|E|+|E'|}\|\boldsymbol\mu_E-s\boldsymbol\mu_{E'}\|_2^2$,
-    where the means use the current signs. Equation~\eqref{eq:asrr-merge}
-    minimizes this cost over $s$. If both clusters lie in one true group
+    where the means use the current signs. This is Ward's merge cost with
+    a choice of relative sign~\citep{ward1963hierarchical}.
+    Equation~\eqref{eq:asrr-merge} minimizes this cost over $s$.
+    If both clusters lie in one true group
     and their signs are correct up to a common flip in each cluster,
     the correct relative sign gives zero cost. A wrong sign or a
     merge across true groups has strictly positive cost. Starting

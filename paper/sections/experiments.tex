@@ -49,28 +49,32 @@ UCI HAR~\cite{reyes2013har} and WISDM~\cite{weiss2019wisdm} split by
 participant. Appendix~\ref{app:transfer-details} gives the splits and
 refit protocol.
 
-Development accepts the proposed rotation on all six datasets. On
-Aug-Omniglot, four blocks use clean validation images and twelve use
-transformed validation images to compute both source signals.
+Development selects a positive rotation on all six datasets. The
+Aug-Omniglot comparison uses both source validation views to learn or
+select each shared structure. aSRR averages the two source views, and
+development selects $k=16$ (Appendix~\ref{app:aug-omniglot-matched}).
+This increases mean test accuracy by 0.30 percentage points over $k=4$,
+with a paired 95\% interval of $[0.17,0.43]$. The Aug-miniImageNet
+results use the validation-view allocation in
+Appendix~\ref{app:asrr-source-signals}.
 On the common test episodes in Table~\ref{tab:transfer-classification},
-aSRR leads on six of eight conditions. The statistical basis leads
-on transformed Aug-Omniglot images by 0.64 percentage points, and
-MSR-FC leads on clean Aug-miniImageNet images by 0.15 points. With
-equal weight on the clean and transformed results, aSRR has the
+aSRR leads in seven of eight conditions. On Aug-Omniglot, aSRR leads
+Dense SVD by 0.23 points on clean images and MSR-FC by 5.78 points on
+transformed images. MSR-FC leads on clean Aug-miniImageNet images
+by 0.15 points. With equal weight on the two test views, aSRR has the
 highest mean accuracy on both augmented datasets.
 Tables~\ref{tab:bolt-diagonal} and~\ref{tab:aug-omniglot-anchored}
 report comparisons with a common frozen Dense anchor.
 
 \input{sections/transfer_classification_results.tex}
 
-Permuting the group assignments reduces accuracy on Aug-Omniglot by
-3.31 points on clean images and 0.71 on transformed images, with paired
-95\% intervals of $[3.02,3.59]$ and $[0.39,1.02]$. The reductions on
-FC100, WISDM and transformed Aug-miniImageNet are 0.13, 0.32 and 0.18
-points, with intervals of $[0.02,0.24]$, $[0.05,0.60]$ and $[0.07,0.29]$.
-The other paired intervals include zero. This control measures the
-contribution of assigning the learned signed groups to specific
-inputs at the same coefficient budget.
+On Aug-Omniglot, the accuracy differences between aSRR and the shuffled
+control are $+1.36$ points on clean images and $-0.09$ on transformed
+images, with paired 95\% intervals of $[1.18,1.53]$ and $[-0.28,0.10]$.
+The drops on FC100, WISDM and transformed Aug-miniImageNet are 0.13,
+0.32 and 0.18 points, with intervals of $[0.02,0.24]$, $[0.05,0.60]$
+and $[0.07,0.29]$.
+The remaining paired intervals include zero.
 
 Table~\ref{tab:transfer-basis-times} reports the one-time cost of
 obtaining the shared bases at the selected source checkpoints. Dense

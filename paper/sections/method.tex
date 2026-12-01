@@ -111,12 +111,10 @@ Let $M\in\mathbb R^{d\times d}$ be a symmetric score matrix indexed by
 the $d$ weight positions of a neuron. For distinct positions $i$ and $j$,
 the magnitude of $M_{ij}$ measures the strength of the evidence for
 assigning their weights to the same code. Positive scores favor equal
-signs and negative scores favor opposite signs. For example, we can
-collect fitted weight columns into a matrix and multiply it by its
-transpose to obtain such scores. Given $M$ and a budget of $r$ codes,
-Algorithm~\ref{alg:signed-merge} builds an indexator that assigns each
-weight a code and a sign. Section~\ref{sec:method-asrr} describes how
-aSRR constructs its score matrices.
+signs and negative scores favor opposite signs. Given $M$ and a budget
+of $r$ codes, Algorithm~\ref{alg:signed-merge} builds an indexator that
+assigns each weight a code and a sign. Section~\ref{sec:method-asrr}
+describes how aSRR constructs its score matrices.
 
 Let $E$ be the set of weight positions in group $j$. The weight at
 each $i\in E$ is $\sigma_i c_j$, where $c_j$ is the code value for
@@ -198,28 +196,23 @@ corresponding $s$. We stop when $r$ groups remain.
 \subsection{Approximate Sign--Ratio Recovery (aSRR)}
 \label{sec:method-asrr}
 
-aSRR estimates the within-neuron ties of SRR from Dense fits on source
-tasks. It scores how well a shared coefficient represents the fitted
-weights and how much updating that coefficient on train is predicted
-to lower validation loss. Algorithm~\ref{alg:asrr} uses these scores for
-signed merging (Section~\ref{sec:method-signed-merge}) and then rotates
-the group basis to relax the ties at a fixed budget of $m$ coefficients.
+aSRR estimates the within-neuron ties of SRR from source Dense weights
+and refit gradients, then relaxes the ties by rotating the group basis
+(Algorithm~\ref{alg:asrr}).
 
-We collect the $P$ weights to be constrained in a vector
-$\mathbf w_\tau\in\mathbb R^P$, in the column order of $\mathbf W_\tau$.
-The output is a basis $\mathbf B\in\mathbb R^{P\times m}$ shared across
-tasks. On a new task, we fix $\mathbf B$ and fit
-$\mathbf c_\tau\in\mathbb R^m$ on its training sample under the
-parameterization
+Let $\mathbf w_\tau\in\mathbb R^P$ collect the $P$ constrained weights in
+the column order of $\mathbf W_\tau$. We learn a shared basis
+$\mathbf B\in\mathbb R^{P\times m}$. On each new task, we fix the basis
+and fit $m$ coefficients $\mathbf c_\tau$ on its training sample under
 \[
     \mathbf w_\tau=\mathbf B\mathbf c_\tau.
 \]
 
-We pool evidence for ties across neurons with the same input positions.
-Let $\mathcal B$ be the partition into these blocks and $b(h)$ the block
-containing neuron $h$. Each block provides a $d\times r$ basis, where
-$d$ counts its common input positions and $r=m/H$ is the number of
-coefficients per neuron.
+Let $\mathcal B$ partition the $H$ neurons into blocks, with $b(h)$ the
+block containing neuron $h$. Within each block, neurons receive the
+same $d$ inputs. We pool evidence across the block about which input
+positions to tie within a neuron. The block shares a $d\times r$ basis,
+with $r=m/H$ separate coefficients for each neuron.
 
 \begin{algorithm}[t]
     \small
@@ -227,48 +220,57 @@ coefficients per neuron.
     \SetAlgoNoEnd
     \caption{Approximate Sign--Ratio Recovery (aSRR)}
     \label{alg:asrr}
-    \KwIn{Dense source fits and their validation losses, source training and
-        validation samples, preliminary blocks, final blocks $\mathcal B$,
-        budget $m$, development episodes and refit settings $\mathcal H$.}
+    \KwIn{Dense source fits and their validation losses, source training
+        samples and $V\ge1$ validation samples per task, preliminary
+        blocks with $b_{\mathrm{ref}}(h)$ the block containing neuron $h$,
+        final blocks $\mathcal B$, budget $m$, development episodes,
+        refit settings $\mathcal H$ and candidate fraction counts $\mathcal K$.}
     \KwOut{Shared basis $\mathbf B$ and refit setting $\widehat\eta$.}
     $(\overline{\mathbf W}_\tau)_\tau\gets
         \operatorname{Align}(\text{column-normalized source fits})$\;
     $r\gets m/H$\;
-    \ForEach{preliminary block $b$ (Appendix~\ref{app:transfer-details})}{
+    \ForEach{preliminary block $b$ (Appendix~\ref{app:asrr-source-signals})}{
         $Z_{i,(\tau,h)}\gets(\overline{\mathbf W}_\tau)_{ih}\quad(h\in b)$\;
         $\mathbf A\gets
             \dfrac{\mathbf Z\mathbf Z^{\mathsf T}}{\lVert\mathbf Z\mathbf Z^{\mathsf T}\rVert_F},
             \qquad\mathbf B_{\mathrm{ref},b}\gets\operatorname{SignedMerge}_r(\mathbf A)$\;
     }
-    $f_{\mathrm{ref}}(S)\gets\operatorname{Refit}((\mathbf B_{\mathrm{ref},b})_b,S)$
+    $\mathbf B_{\mathrm{ref}}\gets\displaystyle\bigoplus_{h=1}^H
+        \mathbf B_{\mathrm{ref},b_{\mathrm{ref}}(h)}$\;
+    $f_{\mathrm{ref}}(S)\gets\operatorname{Refit}(\mathbf B_{\mathrm{ref}},S)$
         \tcp*[r]{each source train draw $S$}
     $(\mathbf g_{\rm train},\mathbf g_v)_{S,h}\gets
         \bigl(\nabla_{\mathbf W_{\cdot h}}\mathcal L_S(f_{\mathrm{ref}}(S)),
-        \ \nabla_{\mathbf W_{\cdot h}}\mathcal L_{S_v^{\mathrm{valid}}}(f_{\mathrm{ref}}(S))\bigr)$\;
-    $v_*\gets\arg\max_v\mathbb E_S[\mathcal L_{S_v^{\mathrm{valid}}}(f_{\mathrm{ref}}(S))]$\;
+        \ \nabla_{\mathbf W_{\cdot h}}\mathcal L_{S_v^{\mathrm{valid}}}(f_{\mathrm{ref}}(S))\bigr),
+        \quad v=1,\ldots,V$\;
     \ForEach{$b\in\mathcal B$}{
         $Z_{i,(\tau,h)}\gets(\overline{\mathbf W}_\tau)_{ih}\quad(h\in b)$\;
         $\widetilde{\mathbf K}_v\gets\operatorname{sym}\mathbb E_{S,\,h\in b}
-            [\mathbf g_{\rm train}\mathbf g_v^{\mathsf T}],
-            \qquad\pi_v\gets\text{\eqref{eq:asrr-block-weights}}$\;
+            [\mathbf g_{\rm train}\mathbf g_v^{\mathsf T}]\quad(v=1,\ldots,V)$\;
         $\mathbf A\gets
             \dfrac{\mathbf Z\mathbf Z^{\mathsf T}}{\lVert\mathbf Z\mathbf Z^{\mathsf T}\rVert_F},
-            \qquad \mathbf K\gets\displaystyle\sum_v\pi_v\,
+            \qquad \mathbf K\gets\displaystyle\frac{1}{V}\sum_{v=1}^V
             \dfrac{\widetilde{\mathbf K}_v}{\lVert\widetilde{\mathbf K}_v\rVert_F}$\;
         $\mathbf B_g\gets\operatorname{SignedMerge}_r((\mathbf A+\mathbf K)/2)$\;
         $(\mathbf Q,\Sigma)\gets \text{\eqref{eq:asrr-moments}}$\;
-        $\mathbf U\gets\operatorname{GEV}_r(\mathbf Q,\Sigma),
-            \qquad\mathbf B_b(\mathbf t)\gets\text{\eqref{eq:asrr-rotation}}$\;
+        $(\nu_j,\mathbf u_j)_{j=1}^r\gets\text{leading eigenpairs of }\Sigma^{-1}\mathbf Q$\;
+        $(\mathbf U,\mathbf R_U)\gets\operatorname{QR}([\mathbf u_1\ \cdots\ \mathbf u_r])$\;
+        $\mathbf B_b(\mathbf t)\gets\text{\eqref{eq:asrr-rotation}}$\;
     }
     $\mathbf B(\mathbf t)\gets\displaystyle\bigoplus_{h=1}^H
         \mathbf B_{b(h)}(\mathbf t)$\;
-    $\widehat{\mathbf t}\gets\operatorname{SPSA}(F,\mathbf 0)$
-        \tcp*[r]{Section~\ref{sec:method-selection}}
-    $\gamma\gets\max\bigl(\{2^{-j}:0\le j\le 8,\,
-        F(2^{-j}\widehat{\mathbf t})>0\}\cup\{0\}\bigr)$
-        \nllabel{line:asrr-select}\;
-    \Return $(\mathbf B(\gamma\widehat{\mathbf t}),\widehat\eta)$\;
+    \ForEach{$k\in\mathcal K$}{
+        $\widehat{\mathbf t}_k\gets\operatorname{SPSA}(F,\mathbf 0_k)$
+            \tcp*[r]{Section~\ref{sec:method-selection}}
+        $\gamma_k\gets\max\bigl(\{2^{-j}:0\le j\le 8,\,
+            F(2^{-j}\widehat{\mathbf t}_k)>0\}\cup\{0\}\bigr)$
+            \nllabel{line:asrr-select}\;
+    }
+    $\widehat k\gets\arg\max_{k\in\mathcal K}F(\gamma_k\widehat{\mathbf t}_k)$\;
+    \Return $(\mathbf B(\gamma_{\widehat k}\widehat{\mathbf t}_{\widehat k}),\widehat\eta)$\;
 \end{algorithm}
+
+\paragraph*{Building the signed group basis.}
 
 We normalize each fitted weight column to remove the positive scale that
 cancels in SRR's ratios. A nonzero column $\mathbf W_{\cdot h}$ becomes
@@ -286,43 +288,46 @@ submatrices side by side to give
     \qquad \mathbf Z\in\mathbb R^{d\times(T\lvert b\rvert)}.
 \]
 Each row lists weights at the same input position across all source
-tasks and neurons in the block. For a fully connected layer with equal
-blocks, $\mathbf Z$ has $D$ rows and $TH/\lvert\mathcal B\rvert$ columns.
+tasks and neurons in the block.
 
-Two positions that satisfy SRR's zero-log-ratio test
-\eqref{eq:method-srr-ratio} with the same relative sign in every neuron
-of the block give rows that agree up to that sign. We score approximate
-agreement with the normalized Gram matrix
+If two input positions pass SRR's zero-log-ratio test~\eqref{eq:method-srr-ratio}
+in every neuron of a block, with the same relative sign across tasks and
+neurons, their rows in $\mathbf Z$ coincide up to that sign. To score
+approximate ties with SignedMerge, we use the normalized Gram matrix,
+whose entries determine the squared distance between two rows for either
+relative sign.
 \[
     \mathbf A=\frac{\mathbf Z\mathbf Z^{\mathsf T}}
         {\lVert\mathbf Z\mathbf Z^{\mathsf T}\rVert_F}.
 \]
 Each Frobenius normalization in this section maps a zero matrix to zero.
-For a unit group vector $\mathbf u_E$, the score
-$\mathbf u_E^{\mathsf T}\mathbf A\mathbf u_E$ is proportional to
-$\lVert\mathbf u_E^{\mathsf T}\mathbf Z\rVert_2^2$, the sum of squares
-captured by projecting the columns of $\mathbf Z$ onto that vector.
-Signed merging with $\mathbf A$ gives Ward's criterion with a choice
-of relative sign~\citep{ward1963hierarchical}.
 Lemma~\ref{lem:theory-signed-merge} gives conditions for exact recovery
 with this score.
 
-To measure the effect of a tie on refitting, we first use the weight
-score to build preliminary bases
-$\mathbf B_{\mathrm{ref},b}=\operatorname{SignedMerge}_r(\mathbf A)$
-on the preliminary blocks in Appendix~\ref{app:transfer-details}.
-For each training draw $S$ from a source task, we fit fresh coefficients,
-biases and output weights for a short run on $S$ with these bases fixed.
-Call the fitted predictor $f_{\mathrm{ref}}(S)$. At that fit, let
-$\mathbf g_{\rm train}$ and $\mathbf g_v$ be the gradients with respect
-to the weight column of neuron $h$ on $S$ and on the task's validation
-sample $S_v^{\mathrm{valid}}$.
+To include gradients in the tie score, we construct a block-diagonal
+reference basis $\mathbf B_{\mathrm{ref}}$ with one
+$\operatorname{SignedMerge}_r(\mathbf A)$ basis per neuron, where
+$\mathbf A$ is the weight score of its preliminary block
+(Algorithm~\ref{alg:asrr}). On each source training draw $S$, a short
+refit of the coefficients, biases and output weights with
+$\mathbf B_{\mathrm{ref}}$ fixed gives the predictor $f_{\mathrm{ref}}(S)$.
+At that fit, $\mathbf g_{\rm train}$ and $\mathbf g_v$ are the gradients
+with respect to the weight column of neuron $h$ on $S$ and on the task's
+$v$th validation sample $S_v^{\mathrm{valid}}$, for $v=1,\ldots,V$.
 
-A training gradient step restricted to a unit direction $\mathbf u$
-predicts a first-order decrease in validation loss per unit step size of
-$(\mathbf u^{\mathsf T}\mathbf g_{\rm train})
-(\mathbf u^{\mathsf T}\mathbf g_v)$. Averaging over the training draws
-and neurons in a final block gives the score
+A candidate group $E$ ties its weights as $w_i=\sigma_i c$ for $i\in E$.
+Changing $c$ by $\Delta c$ gives weight increments $\sigma_i\Delta c$
+on $E$ and zero elsewhere, so the update lies along the unit group
+vector $\mathbf u=\mathbf u_E$ from Section~\ref{sec:method-signed-merge}.
+Along this direction, a training gradient step of size $\alpha$ moves
+the weights by a signed distance $-\alpha\,\mathbf u^{\mathsf T}\mathbf g_{\rm train}$
+along $\mathbf u$. At $\alpha=0$, the weights are those of the reference
+fit, where the validation loss has slope $\mathbf u^{\mathsf T}\mathbf g_v$
+along the same direction. The initial rate of decrease in validation loss
+as $\alpha$ increases from zero is therefore
+$(\mathbf u^{\mathsf T}\mathbf g_{\rm train})(\mathbf u^{\mathsf T}\mathbf g_v)$.
+Averaging over the training draws and neurons in a final
+block $b$ gives the score
 $\mathbf u^{\mathsf T}\widetilde{\mathbf K}_v\mathbf u$, where
 \[
     \widetilde{\mathbf K}_v
@@ -331,35 +336,46 @@ $\mathbf u^{\mathsf T}\widetilde{\mathbf K}_v\mathbf u$, where
     \qquad \operatorname{sym}(X)=\frac{X+X^{\mathsf T}}{2}.
 \]
 
-In each final block, the weights $\pi_v$ assigned to the validation
-samples sum to one. The allocation across blocks favors the sample with
-the highest mean loss at the preliminary fits
-(Appendix~\ref{app:transfer-details}). We pool the normalized gradient
-scores and combine them with the weight score of the same block,
+We average the normalized gradient matrices across the validation
+samples. SignedMerge (Section~\ref{sec:method-signed-merge}) uses the
+mean of the gradient and weight scores of each block,
 \[
-    \mathbf K=\sum_v\pi_v\,
+    \mathbf K=\frac{1}{V}\sum_{v=1}^V
         \frac{\widetilde{\mathbf K}_v}{\lVert\widetilde{\mathbf K}_v\rVert_F},
     \qquad
     \mathbf B_g=\operatorname{SignedMerge}_r\bigl((\mathbf A+\mathbf K)/2\bigr).
 \]
 
-We use class differences that recur on train and valid to find directions
-for relaxing the ties. For each source task and class, let
-$\boldsymbol\mu_{\rm train}$ and $\boldsymbol\mu_v$ be the class means on
-the block's inputs after subtracting the mean across classes in the
-respective sample. Let $\Sigma_v$ average the train and validation
-covariances of the inputs centered within their classes. We pool these
-statistics with the same weights $\pi_v$ as the gradient scores. The
-expectation averages over tasks and classes, and $\varepsilon>0$
-regularizes the covariance.
+\paragraph*{Estimating the statistical basis.}
+
+To relax the ties encoded by the signed group basis $\mathbf B_g$, we
+build a statistical basis $\mathbf U$ from class differences that recur
+on train and valid. For a source task $\tau$ with $C_\tau$ classes, let
+$\bar{\mathbf x}_{\tau,c}^{(s)}$ be the mean input vector of class $c$ on
+the block's coordinates in sample $s$. Here $s=\mathrm{train}$ denotes
+the training sample and $s=v$ denotes the $v$th validation sample. We
+center the class means separately in each sample.
+\[
+    \boldsymbol\mu_{\tau,c}^{(s)}
+        =\bar{\mathbf x}_{\tau,c}^{(s)}
+        -\frac{1}{C_\tau}\sum_{k=1}^{C_\tau}\bar{\mathbf x}_{\tau,k}^{(s)}.
+\]
+
+We pair the centered train and valid means of the same class and
+average over source tasks and classes. To measure within-class
+variation, we compute the covariance of inputs after subtracting
+their own class means. Let $\Sigma_v$ be the average of these
+covariances on train and the $v$th validation sample. With covariance
+regularization $\varepsilon>0$, the block statistics are
 \begin{equation}
     \begin{aligned}
         \widetilde{\mathbf Q}_v
-            &=\operatorname{sym}\mathbb E[
-                \boldsymbol\mu_{\rm train}\boldsymbol\mu_v^{\mathsf T}],\\
-        \mathbf Q&=\sum_v\pi_v\,
+            &=\operatorname{sym}\mathbb E_{\tau,c}\!\left[
+                \boldsymbol\mu_{\tau,c}^{(\mathrm{train})}
+                \bigl(\boldsymbol\mu_{\tau,c}^{(v)}\bigr)^{\mathsf T}\right],\\
+        \mathbf Q&=\frac{1}{V}\sum_{v=1}^V
             \frac{\widetilde{\mathbf Q}_v}{\lVert\widetilde{\mathbf Q}_v\rVert_F},
-        \qquad \Sigma=\sum_v\pi_v\Sigma_v+\varepsilon\mathbf I_d.
+        \qquad \Sigma=\frac{1}{V}\sum_{v=1}^V\Sigma_v+\varepsilon\mathbf I_d.
     \end{aligned}
     \label{eq:asrr-moments}
 \end{equation}
@@ -367,57 +383,88 @@ regularizes the covariance.
 We favor directions with a high ratio
 $\frac{\mathbf u^{\mathsf T}\mathbf Q\mathbf u}{\mathbf u^{\mathsf T}\Sigma\mathbf u}$,
 which compares repeatable class differences with within-class variation.
-The operator $\operatorname{GEV}_r(\mathbf Q,\Sigma)$ takes the eigenvectors
-for the $r$ largest $\nu$ in $\mathbf Q\mathbf u=\nu\Sigma\mathbf u$ and
-orthonormalizes them to obtain the statistical basis $\mathbf U$.
+Rescaling $\mathbf u$ preserves the ratio, so we maximize
+$\mathbf u^{\mathsf T}\mathbf Q\mathbf u$ subject to
+$\mathbf u^{\mathsf T}\Sigma\mathbf u=1$. Applying the Lagrange
+multiplier rule to this constraint gives $\mathbf Q\mathbf u=\nu\Sigma\mathbf u$,
+where the multiplier $\nu$ equals the ratio at that direction. Since
+$\Sigma$ is positive definite, this is equivalent to
+$\Sigma^{-1}\mathbf Q\mathbf u=\nu\mathbf u$. The matrix
+$\Sigma^{-1}\mathbf Q$ is similar to the symmetric matrix
+$\Sigma^{-1/2}\mathbf Q\Sigma^{-1/2}$ and therefore has real eigenvalues.
+Let $\mathbf u_1,\ldots,\mathbf u_r$ be eigenvectors for the $r$ largest
+eigenvalues. The statistical basis $\mathbf U$ is the orthonormal factor
+in the thin QR decomposition of $[\mathbf u_1\ \cdots\ \mathbf u_r]$.
 
-The columns of $\mathbf B_g$ and $\mathbf U$ are orthonormal. To pair
-directions in the two bases, we compute the SVD
+\paragraph*{Relaxing the ties by rotation.}
+
+To set up the rotation, we pair each statistical direction with a closest
+unit direction in the signed subspace. We choose these directions by
+taking the SVD of the matrix of inner products between the two
+orthonormal bases,
 \[
     \mathbf B_g^{\mathsf T}\mathbf U
     =\mathbf L\operatorname{diag}(\cos\theta_1,\ldots,\cos\theta_r)
         \mathbf R^{\mathsf T}.
 \]
-The vectors $\mathbf x_j=(\mathbf B_g\mathbf L)_{\cdot j}$ and
-$\mathbf y_j=(\mathbf U\mathbf R)_{\cdot j}$ form pairs at angles
+The matrices $\mathbf B_g\mathbf L$ and $\mathbf U\mathbf R$ are new
+orthonormal bases of the same subspaces. Let $\mathbf x_j$ and $\mathbf y_j$
+be their respective $j$th columns. In these bases, the matrix of inner
+products is diagonal,
+\[
+    (\mathbf B_g\mathbf L)^{\mathsf T}(\mathbf U\mathbf R)
+    =\operatorname{diag}(\cos\theta_1,\ldots,\cos\theta_r).
+\]
+The projection of $\mathbf y_j$ onto the signed subspace is therefore
+$\cos\theta_j\,\mathbf x_j$, so $\mathbf x_j$ points along this projection
+whenever it is nonzero. The paired directions make angles
 $\theta_1\le\cdots\le\theta_r$.
 
-We rotate $\mathbf x_j$ toward $\mathbf y_j$ through a fraction of
-$\theta_j$. The four fractions $\mathbf t\in[0,1]^4$ are shared across
-blocks. Each quarter of the ordered angles uses one fraction. This gives
-the rotated basis $\mathbf B_b(\mathbf t)$ of block $b$.
+To relax the signed ties, we use the component of each statistical
+direction outside the signed subspace. For $\theta_j>0$, write
+$\mathbf y_j=\cos\theta_j\,\mathbf x_j+\sin\theta_j\,\mathbf q_j$, where
+$\mathbf q_j$ is the unit vector along that component. Rotating
+$\mathbf x_j$ toward $\mathbf y_j$ by $\phi_j$ gives the new direction
+a component of length $\sin\phi_j$ outside the signed subspace. A
+candidate rotation uses $k$ fractions $\mathbf t=(t_1,\ldots,t_k)\in[0,1]^k$
+shared across blocks. Within each block, we split the pairs ordered by
+$\theta_j$ into $k$ consecutive groups of nearly equal size, with one
+fraction per group. The rotated basis of block $b$ is given by
 \begin{equation}
     \begin{aligned}
-        \phi_j&=t_{1+\lfloor 4(j-1)/r\rfloor}\,\theta_j,\\
+        \phi_j&=t_{1+\lfloor k(j-1)/r\rfloor}\,\theta_j,\\
         \mathbf x_j(\mathbf t)&=
-            \frac{\sin(\theta_j-\phi_j)}{\sin\theta_j}\mathbf x_j
-            +\frac{\sin\phi_j}{\sin\theta_j}\mathbf y_j,\\
+            \cos\phi_j\,\mathbf x_j+\sin\phi_j\,\mathbf q_j,\\
         \mathbf B_b(\mathbf t)&=
             [\mathbf x_1(\mathbf t)\ \cdots\ \mathbf x_r(\mathbf t)]
             \mathbf L^{\mathsf T}.
     \end{aligned}
     \label{eq:asrr-rotation}
 \end{equation}
-At $\theta_j=0$, we keep $\mathbf x_j$. The factor $\mathbf L^{\mathsf T}$
-returns to the group coefficient coordinates, so
-$\mathbf B_b(\mathbf 0)=\mathbf B_g$.
+At $\theta_j=0$, we keep $\mathbf x_j(\mathbf t)=\mathbf x_j$. The factor
+$\mathbf L^{\mathsf T}$ maps the original group coefficients to the
+paired coordinates, so $\mathbf B_b(\mathbf 0)=\mathbf B_g$.
 Proposition~\ref{prop:theory-asrr-ties} gives conditions for the signed
 basis to recover the within-neuron ties of SRR and bounds the deviation
 from those ties after rotation.
 
-We assemble the network basis by placing the basis of $b(h)$ on the
-diagonal for each neuron $h$,
+Each neuron $h$ has its own $r$ coefficients, which
+$\mathbf B_{b(h)}(\mathbf t)$ maps to its $d$ input weights. The network
+basis therefore has one diagonal block per neuron,
 \[
-    \mathbf B(\mathbf t)=\bigoplus_{h=1}^H\mathbf B_{b(h)}(\mathbf t).
+    \mathbf B(\mathbf t)
+    =\bigoplus_{h=1}^{H}\mathbf B_{b(h)}(\mathbf t)
+    =
+    \begin{pmatrix}
+        \mathbf B_{b(1)}(\mathbf t) & & 0\\
+        & \ddots & \\
+        0 & & \mathbf B_{b(H)}(\mathbf t)
+    \end{pmatrix}
+    \in\mathbb R^{P\times m}.
 \]
-This gives each neuron its own coefficients.
 
-We select the rotation and refit setting on separate development tasks.
-For each candidate rotation and numerical refit setting from
-$\mathcal H$, we fit fresh parameters on train and measure accuracy on
-valid. Section~\ref{sec:method-selection} defines the development score
-$F$ and the rule for choosing the shared basis $\mathbf B$ and its
-refit setting $\widehat\eta$.
+The fraction count, rotation and refit setting are selected on development
+tasks as described in Section~\ref{sec:method-selection}.
 
 \subsection{Refitting and selection}
 \label{sec:method-selection}
@@ -438,11 +485,15 @@ improvement over that basis among the validation samples.
 \end{equation}
 This favors rotations that help across the validation samples.
 
-Starting at zero, we estimate how to change the four fractions from
-opposite perturbations on the same development episodes with matched
-initializations \citep{spall1992simultaneous}. We then check the
-resulting $\widehat{\mathbf t}$ on all development episodes.
-Line~\ref{line:asrr-select} takes the largest tested step that improves the
-score. It uses the setting $\widehat\eta$ attaining the maximum for
-that step, or $\eta_0$ if the step is zero. Each new task fits its own
-parameters on its training sample with this fixed basis and refit setting.
+For each candidate count $k\in\mathcal K\subseteq\{1,\ldots,r\}$, we
+start at zero and estimate how to change the fractions from opposite
+perturbations on the same development episodes with matched
+initializations \citep{spall1992simultaneous}. We check the resulting
+$\widehat{\mathbf t}_k$ on all development episodes.
+Line~\ref{line:asrr-select} takes the largest tested step $\gamma_k$
+that improves the score, with a zero step as the fallback.
+We choose the count $\widehat k$ that maximizes
+$F(\gamma_k\widehat{\mathbf t}_k)$ and the refit setting $\widehat\eta$
+attaining the maximum at that rotation, using $\eta_0$ at zero.
+Each new task fits its own parameters on its training sample with this
+fixed basis and refit setting.

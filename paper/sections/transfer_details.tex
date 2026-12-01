@@ -47,8 +47,9 @@ test episodes with disjoint character pools. Transformed images in
 validation and test use random resized crops, reflections and rotations up
 to $30^\circ$.
 
-FC100 and Aug-miniImageNet use 16 patches with eight neurons per patch
-and mean-pooled $4\times4$ RGB inputs. FC100 uses 16 source tasks,
+FC100 and Aug-miniImageNet use 16 patches with eight neurons per patch.
+We mean-pool each RGB patch to $4\times4$, giving $d=48$ inputs per
+neuron and $D=768$ inputs to the layer. FC100 uses 16 source tasks,
 384 development episodes and 2,048 test episodes. Aug-miniImageNet
 uses the 64/16/20 class split of \citet{ravi2017optimization} and the
 same transformations as Aug-Omniglot. Each of 64 source tasks supplies
@@ -72,40 +73,39 @@ development episodes and nine supply 360 test episodes. Each test
 episode uses three training and five test windows per activity.
 
 \subsubsection{Source signals for classification}
+\label{app:asrr-source-signals}
 
 We retain three Dense fits per source task on FC100 and four on the
 other classification datasets. On Aug-Omniglot and Aug-miniImageNet,
 the two validation samples contain the same images before and after
-augmentation. For Equation~\eqref{eq:asrr-moments}, we set
-$\varepsilon=0.03\max\{\operatorname{tr}(\sum_v\pi_v\Sigma_v)/d,10^{-8}\}$.
+augmentation. For Equation~\eqref{eq:asrr-moments}, we floor the mean
+diagonal entry of the pooled within-class covariance at $10^{-8}$ and
+set $\varepsilon$ to $0.03$ times that value.
 
 For the preliminary bases in Algorithm~\ref{alg:asrr}, each site
 uses the largest of $1,2,4$ that divides its number of neurons as the
-number of equal blocks. For each of eight training draws per source
-task at the target sample size, we fit a network in these bases for
-15 Adam steps at rate 0.01. At that fit, we compute the training
-gradient and the gradient for each validation sample $v$.
+number of equal contiguous blocks in the aligned neuron order. For each
+of eight training draws per source task at the target sample size, we
+fit a network in these bases for 15 Adam steps at rate 0.01. At that
+fit, we compute the training gradient and the gradient for each
+validation sample $v$.
 
-For a given block, $\pi_v$ weights validation sample $v$ in both the
-gradient and class statistics. Let $V$ be the number of validation
-samples and let $v_*$ index the one with the highest mean loss at the
-reference fits. Set
-$\omega_v=1/(2V)+\mathbf1_{\{v=v_*\}}/2$. At each site with at least
-$V$ blocks, assign one block to each version. Assign the $j$th
-block thereafter to the version maximizing $j\omega_v-n_v$, where $n_v$ is
-the number of blocks already assigned to that version. We use
-\begin{equation}
-    \pi_v=
-    \begin{cases}
-        \mathbf1_{\{v\text{ assigned to the block}\}}, & \text{at least $V$ blocks at the site},\\
-        \omega_v, & \text{fewer than $V$ blocks at the site}.
-    \end{cases}
-    \label{eq:asrr-block-weights}
-\end{equation}
+For Aug-miniImageNet in Table~\ref{tab:transfer-classification},
+we allocate blocks to validation views using the reference fits. Let
+$V$ be the number of views and $v_*$ the index of the view with the
+highest mean loss at those fits. The target share for view $v$ is
+$\omega_v=1/(2V)+\mathbf1_{\{v=v_*\}}/2$.
+At each site with at least $V$ blocks, assign one block to each view.
+Assign the $j$th block thereafter to the view maximizing
+$j\omega_v-n_v$, where $n_v$ is the number of blocks already assigned
+to that view. Each block uses its assigned view for the gradient and
+class statistics. At a site with fewer than $V$ blocks, each block
+uses weights $\omega_v$ in the averages defining $\mathbf K$, $\mathbf Q$
+and $\Sigma$.
 
 \subsubsection{Classification refits and evaluation}
 
-For the final aSRR refit on MNIST, Aug-Omniglot, FC100 and WISDM,
+For the final aSRR refit on MNIST, FC100 and WISDM,
 we compare Adam rates 0.001, 0.003, 0.01 and 0.03 with 25, 75, 150
 or 300 steps. We average accuracy over two starts. We break ties in
 the smallest improvement across validation samples by mean accuracy
@@ -160,8 +160,8 @@ differentiating validation loss through source refits. On image
 datasets and WISDM, it learns separable input and output factors. At
 transfer, we orthonormalize the input factors and absorb the invertible
 output factors into the coefficients. HAR uses an unconstrained basis.
-On Aug-Omniglot, development selects four input factors over one. Each
-$784\times32$ factor serves 16 neurons with separate coefficients.
+On Aug-Omniglot, we use four $784\times32$ input factors, each serving
+16 neurons with separate coefficients.
 The original augmentation experiments use reparameterized convolutional
 networks with meta-learned initial values and SGD rates. Our
 Aug-miniImageNet source objective uses both validation views.
@@ -185,6 +185,36 @@ block, preserving group sizes and signs. We recompute the principal
 angles to the same $\mathbf U$ and apply the selected rotation fractions.
 We average four permutations with matched refit settings and
 initialization seeds.
+
+\subsubsection{Aug-Omniglot with both validation views}
+\label{app:aug-omniglot-matched}
+
+For the comparison in Table~\ref{tab:transfer-classification}, we draw
+five-way episodes from disjoint Torchmeta character splits. Each of
+the 48 source tasks supplies 15 clean training images and five separate
+validation images per class, with a clean and a transformed view of
+each validation image. aSRR averages the two views' source signals as
+in Algorithm~\ref{alg:asrr}. Yeh and MSR-FC pool the two views in their
+source validation objective. The Dense source fits and the WSR and
+LUT-Q fits use both views for checkpoint selection.
+
+For the baselines, we screen candidate structures on the first 64 of 192
+development episodes using 25 or 75 Adam steps at rates 0.003 and 0.03.
+For aSRR, the candidate fraction counts are $\mathcal K=\{1,2,4,8,16,32\}$.
+For each count, we use 72 simultaneous perturbation updates from zero
+rotation and 72 from full rotation. Each update uses mean cross-entropy
+across the two views of 64 development episodes after 75 Adam steps at
+rate 0.01. From each start, we retain the fractions at updates 36 and 72
+and the average over the last 24 updates. Uniform fractions on the grid
+$\{0,0.25,0.5,0.75,1\}$ are also candidates for each count.
+
+On all 192 development episodes, the final refits compare 25, 75, 150
+or 300 steps at rates 0.001, 0.003, 0.01 and 0.03 with two starts.
+Selection maximizes mean accuracy across views, with mean cross-entropy
+breaking ties. For aSRR, this selects the count, rotation and refit
+setting jointly, with $k=16$ at the selected rotation. The 768 held-out
+episodes use five clean training images and 15 paired test images per
+class with two matched refit starts per method.
 
 \subsubsection{Frozen-anchor comparisons}
 
@@ -238,8 +268,7 @@ on transformed images.
 \begin{table}[htbp]
 \centering\small
 \caption{Test accuracy (\%) with a common frozen Dense anchor on
-the 768 Aug-Omniglot episodes of
-Table~\ref{tab:transfer-classification}. Each method fits
+the original panel of 768 Aug-Omniglot episodes. Each method fits
 $2{,}048$ first-layer parameters.}
 \label{tab:aug-omniglot-anchored}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
