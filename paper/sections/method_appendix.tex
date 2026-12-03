@@ -7,19 +7,13 @@
 We use a denominator floor of $10^{-12}$ for both column normalization
 and Frobenius normalization. At each site, we divide the neurons into
 equal contiguous blocks. The block count is the largest divisor of the
-site width up to $16$.
-
-The cross-correlation benchmark and the classification runs outside
-Aug-Omniglot fix $k=4$. We optimize the rotation fractions for 144 simultaneous
-perturbation updates and average the last 24 iterates. Each
-classification update uses 64 development episodes and compares
-refits at Adam rates 0.003 and 0.03 after 12, 75 and 300 steps.
-The two perturbations and the signed basis use the same episodes
-and starting values. Final selection evaluates the full development
-sample with the numerical refit settings below. The Aug-Omniglot count
-search follows Appendix~\ref{app:aug-omniglot-matched}.
+site width up to $16$. For the scale rule in Algorithm~\ref{alg:asrr},
+we test $\Lambda=\{0,\,1/2,\,1,\,2,\,4\}$ on valid episodes.
 
 \paragraph*{Alignment.}
+The $\operatorname{Align}$ routine first normalizes each nonzero column
+of $\mathbf W_{\tau s}$ to unit norm and maps zero columns to zero,
+yielding $\mathbf X_{\tau s}$.
 The $\operatorname{Align}$ step in Algorithm~\ref{alg:asrr} uses
 neuron permutations within each site~\cite[Sec.~2.1]{zhou2023permutation}.
 For weight matrices $X,Y$, let $P(X,Y)$ be the within-site permutation
@@ -46,12 +40,12 @@ routine returns the aligned means
 
 Consider a bank of indexators in a common neuron order and let
 $V_\tau$ retain all candidates within $\varepsilon$ of the best
-validation loss on task $\tau$ after refitting. For an indexator
+valid loss on task $\tau$ after refitting. For an indexator
 $\mathbf I$, let $\mathcal R(\mathbf I)$ be its fixed zero
-connections and signed equalities. Write $\operatorname{Max}$
-for the inclusion-maximal sets of a family. The maximal
-compatible sets in Equation~\eqref{eq:method-joint-relations}
-can be found by
+connections and signed equalities. A set of relations is compatible if,
+for each task $\tau$, some indexator in $V_\tau$ enforces all of them.
+Writing $\operatorname{Max}$ for the inclusion-maximal sets of a family,
+the maximal compatible sets are given by
 \[
     \begin{aligned}
         \mathcal A_1&=\operatorname{Max}
@@ -64,13 +58,3 @@ can be found by
 If one set is contained in another, intersecting both with the
 same relations preserves inclusion. This justifies pruning at
 every step.
-
-In Pattern, a task asks whether an 11-bit input contains a given
-4-bit substring. The source bank contains 14 four-code indexators
-from Dense fits and source responses. For each of 12 tasks, we fit
-on 768 training examples and score the binary Brier loss on 384 validation
-examples. With $\varepsilon=0.01$, the recurrence returns one
-maximal set. It matches the teacher at all 88 positions up to
-neuron permutation, code relabeling and groupwise sign flips.
-The teacher has 32 permitted connections and 56 weights fixed at zero.
-The result is recovery within the proposal bank.

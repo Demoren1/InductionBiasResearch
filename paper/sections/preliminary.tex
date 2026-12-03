@@ -16,17 +16,18 @@ judged after the numerical parameters have been learned anew.
 \label{sec:tasks}
 
 Each task $\tau$ has a distribution $P_\tau$ over input--target
-pairs $(\mathbf x,y)$. Source and target tasks share input and output
-spaces and are drawn independently from a common task environment
-\cite{baxter2000model}. We learn sharing constraints on the source
-tasks and assess their transfer on the target tasks.
-For a task $\tau$, we fit numerical parameters on the \emph{training
-sample} $S_\tau^{\mathrm{train}}$. We compare fitted predictors on a
-\emph{validation sample} $S_\tau^{\mathrm{valid}}$ during structure
-learning and selection~\cite{finn2017model,zhou2021meta}. We report
-final performance on a separate \emph{test sample} $S_\tau^{\mathrm{test}}$.
-Conditional on $\tau$, the samples consist of independent draws from
-$P_\tau$.
+pairs $(\mathbf x,y)$. We distinguish two levels of splitting. At the
+task level, train tasks supply the examples and fitted networks used to
+construct candidate structures, valid tasks select among them, and test
+tasks measure transfer. These tasks share input and output spaces and
+are drawn independently from a common task environment~\cite{baxter2000model}.
+Within a task, we fit its numerical parameters on its \emph{train set}
+$S_\tau^{\mathrm{train}}$. A separate \emph{valid set}
+$S_\tau^{\mathrm{valid}}$ supplies class statistics or measures performance
+during selection~\cite{finn2017model,zhou2021meta}. On a test task we
+score the fitted predictor on its \emph{test set} $S_\tau^{\mathrm{test}}$.
+Conditional on $\tau$, the original examples in these samples are
+independent draws from $P_\tau$.
 For a predictor $f$ and a loss $\ell$, the population risk
 $R_\tau(f)$ and empirical loss $\mathcal L_S(f)$ average that loss
 over the task distribution and a sample $S$, respectively.
@@ -96,7 +97,7 @@ new task drawn from the same environment.
     \label{eq:optimal-structure}
 \end{equation}
 
-With $T$ source tasks, the corresponding ideal empirical objective
+With $T$ train tasks, the corresponding ideal empirical objective
 averages the best training loss on each task under a fixed indexator.
 \begin{equation}
     \widehat{\mathbf I}\in\operatorname*{arg\,min}_{\mathbf I\in\mathcal I_K}
@@ -105,10 +106,10 @@ averages the best training loss on each task under a fixed indexator.
     \label{eq:structure-learning}
 \end{equation}
 
-On each target task the corresponding fitting objective is
+On each new task the corresponding fitting objective is
 $\inf_{f\in\mathcal F_{\widehat{\mathbf I}}}\mathcal L_{S^{\mathrm{train}}}(f)$.
 Each task has its own numerical parameters, so these optima can be
-averaged over target tasks. Section~\ref{sec:method-selection} gives
-the selection rule based on validation loss after fitting with a
+averaged over new tasks. Section~\ref{sec:method-selection} gives
+the selection rule based on valid loss after fitting with a
 finite bank and a numerical solver. We measure final transfer on the
 test samples.

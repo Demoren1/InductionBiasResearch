@@ -1,38 +1,27 @@
 \begin{table}[htbp]
-\centering\small
-\caption{Test accuracy (\%) on common episodes. HAR uses three training
-examples per class, and the other datasets use five. The budget counts
-the first-layer coefficients refitted by each sharing method. The cited
-baselines use the transfer protocol in Appendix~\ref{app:transfer-details},
-with the Aug-Omniglot comparison specified in
-Appendix~\ref{app:aug-omniglot-matched}. Dense SVD is the spectral
-control inspired by BOLT. Bold and
-underlining mark first and second place among the methods above the
-shuffle rows. The last two rows give mean accuracy over four
-permutations of the aSRR groups and the paired difference in
-percentage points, computed before rounding.}
+\centering\footnotesize
+\caption{Mean test accuracy (\%) at the smallest and largest training sample sizes. The header gives the total number of train examples per test episode. Augmented benchmarks give equal weight to clean and transformed test images. Among the methods above the control row, bold marks the highest accuracy and underlining marks the second highest. The last row gives the paired difference in percentage points.}
 \label{tab:transfer-classification}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccccc@{}}
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{12}{r}@{}}
 \toprule
-& & \multicolumn{2}{c}{Aug-Omniglot} & & \multicolumn{2}{c}{Aug-miniImageNet} & & \\
-\cmidrule(lr){3-4}\cmidrule(lr){6-7}
-Method & \shortstack{Toroidal\\MNIST} & Clean & Transformed & FC100 & Clean & Transformed & UCI HAR & WISDM \\
+Method & \multicolumn{2}{c}{Toroidal MNIST} & \multicolumn{2}{c}{Aug-Omniglot} & \multicolumn{2}{c}{FC100} & \multicolumn{2}{c}{Aug-miniImageNet} & \multicolumn{2}{c}{UCI HAR} & \multicolumn{2}{c}{WISDM} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+Training examples & 2 & 1,000 & 5 & 75 & 25 & 2,500 & 25 & 2,500 & 6 & 84 & 18 & 396 \\
+Coefficient budget & \multicolumn{2}{c}{2,048} & \multicolumn{2}{c}{2,048} & \multicolumn{2}{c}{3,072} & \multicolumn{2}{c}{3,072} & \multicolumn{2}{c}{128} & \multicolumn{2}{c}{288} \\
 \midrule
-First-layer budget & 2,048 & \multicolumn{2}{c}{2,048} & 3,072 & \multicolumn{2}{c}{3,072} & 128 & 288 \\
+Dense~(App.~\ref{app:asrr-train-signals}) & 51.13 & 85.69 & 43.63 & 64.03 & 38.23 & 62.63 & 28.19 & \underline{48.42} & 73.15 & 94.91 & 35.16 & 61.81 \\
+WSR~\citep{shakerinava2024weight} & 50.31 & 66.38 & 33.34 & 46.31 & 36.05 & 62.11 & 28.14 & 48.00 & 17.31 & 25.74 & 31.47 & 56.56 \\
+LUT-Q~\citep{cardinaux2018iteratively} & 51.19 & 80.44 & 38.16 & 62.59 & 37.66 & 61.77 & 27.33 & 47.00 & 52.87 & 71.85 & 34.36 & 59.99 \\
+Yeh (hard)~\citep{yeh2022equivariance} & 50.19 & 80.88 & 43.63 & 65.28 & 36.94 & 62.22 & 24.97 & 47.81 & 64.63 & 86.02 & 37.38 & 61.90 \\
+Yeh (soft)~\citep{yeh2022equivariance} & \underline{52.06} & 82.00 & 45.59 & 67.06 & 38.01 & 62.13 & 27.17 & 45.06 & 67.69 & 88.43 & 38.81 & 63.18 \\
+MSR-FC~\citep{zhou2021meta} & 49.81 & 77.63 & \underline{46.84} & 67.03 & 38.29 & 62.20 & 29.78 & 47.22 & 82.41 & 93.52 & 39.40 & \underline{65.14} \\
+Dense SVD~(cf.~\citep{park2026bolt}) & 49.63 & \underline{88.00} & 46.72 & 66.78 & 38.00 & 62.40 & 27.72 & 47.89 & 74.07 & 93.80 & 38.86 & 63.32 \\
+Statistical basis~(\S\ref{sec:method-asrr}) & \textbf{52.25} & 64.94 & 46.16 & \underline{67.47} & \textbf{40.81} & \underline{62.76} & \underline{29.89} & 47.61 & \textbf{94.91} & \underline{97.50} & \underline{42.18} & 64.88 \\
+aSRR~(Alg.~\ref{alg:asrr}) & 48.69 & \textbf{88.81} & \textbf{52.28} & \textbf{71.28} & \underline{40.44} & \textbf{63.03} & \textbf{29.94} & \textbf{49.19} & \underline{94.54} & \textbf{98.33} & \textbf{44.51} & \textbf{66.60} \\
 \midrule
-\hyperref[sec:experiments]{Dense} & 51.32 & 74.41 & 43.03 & 37.49 & 31.58 & 28.24 & 87.38 & 49.02 \\
-\href{https://proceedings.mlr.press/v238/shakerinava24a.html}{WSR}~\citep{shakerinava2024weight} & 51.67 & 50.16 & 33.65 & 37.55 & 31.59 & 28.24 & 84.24 & 47.10 \\
-\href{https://arxiv.org/abs/1811.05355}{LUT-Q}~\citep{cardinaux2018iteratively} & 51.07 & 70.86 & 41.11 & 37.57 & 31.53 & 28.22 & 90.09 & 48.26 \\
-\href{https://proceedings.mlr.press/v151/yeh22b.html}{Yeh (hard)}~\citep{yeh2022equivariance} & 51.90 & 73.93 & 45.14 & 37.25 & 31.45 & 28.27 & 89.57 & 49.33 \\
-\href{https://proceedings.mlr.press/v151/yeh22b.html}{Yeh (soft)}~\citep{yeh2022equivariance} & 53.81 & 76.25 & 49.82 & 37.53 & 31.70 & 28.42 & 90.69 & 50.92 \\
-\href{https://arxiv.org/abs/2007.02933}{MSR-FC}~\citep{zhou2021meta} & 51.90 & 76.54 & \underline{49.84} & 38.89 & \textbf{33.58} & \underline{30.33} & 90.07 & \underline{55.69} \\
-\hyperref[app:spectral-controls]{Dense SVD}~\citep{park2026bolt} & 51.55 & \underline{79.22} & 45.82 & 37.69 & 31.79 & 28.52 & 93.28 & 52.56 \\
-\hyperref[app:spectral-controls]{Statistical basis} & \underline{54.91} & 74.34 & 49.51 & \underline{39.38} & 32.65 & 30.17 & \underline{96.58} & 54.51 \\
-\hyperref[alg:asrr]{aSRR} & \textbf{58.10} & \textbf{79.45} & \textbf{55.62} & \textbf{40.10} & \underline{33.43} & \textbf{31.05} & \textbf{96.86} & \textbf{57.38} \\
-\midrule
-\hyperref[app:shuffle-control]{Shuffled groups} & 58.19 & 78.10 & 55.71 & 39.97 & 33.36 & 30.87 & 96.86 & 57.05 \\
-aSRR minus shuffle & $-0.09$ & $+1.36$ & $-0.09$ & $+0.13$ & $+0.08$ & $+0.18$ & $0.00$ & $+0.32$ \\
+Shuffled groups~(App.~\ref{app:shuffle-control}) & 53.27 & 76.05 & 51.51 & 70.70 & 40.99 & 63.29 & 29.75 & 49.44 & 94.58 & 98.47 & 44.58 & 66.94 \\
+aSRR $-$ shuffle & $-4.58$ & $+12.77$ & $+0.77$ & $+0.58$ & $-0.55$ & $-0.26$ & $+0.19$ & $-0.25$ & $-0.05$ & $-0.14$ & $-0.07$ & $-0.33$ \\
 \bottomrule
 \end{tabular*}
 \end{table}

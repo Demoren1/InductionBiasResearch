@@ -1,0 +1,39 @@
+We next apply aSRR to the first layer of an MLP that receives learned
+image features. We train a CNN on clean images of 810 Omniglot characters
+or 48 miniImageNet classes, freeze it, and use its 288 output features as
+the inputs to a 64-neuron MLP. We learn the first-layer basis on separate
+train classes (218 on Omniglot and 16 on miniImageNet). Each new task fits
+2,048 first-layer coefficients, the biases, and the output weights.
+
+Table~\ref{tab:cnn-benchmarks} gives benchmark accuracies on transformed
+test images after fitting on one or five clean train images per class.
+For aSRR we choose the rotation rule on valid and select the Adam rate
+and epoch separately at each train size. MSR also learns sharing patterns
+in the convolutional filters~\citep{zhou2021meta}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Test accuracy (\%) on transformed images, with 95\% confidence
+intervals over 1,000 test episodes. Dashes indicate unreported results.
+Bold and underlining mark the highest and second-highest mean accuracy
+in each column.}
+\label{tab:cnn-benchmarks}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{6}{c}@{}}
+\toprule
+ & \multicolumn{4}{c}{Aug-Omniglot} & \multicolumn{2}{c}{Aug-miniImageNet} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+ & \multicolumn{2}{c}{5-way} & \multicolumn{2}{c}{20-way} & \multicolumn{2}{c}{5-way} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Method & 1-shot & 5-shot & 1-shot & 5-shot & 1-shot & 5-shot \\
+\midrule
+MAML~\citep{finn2017model,zhou2021meta} & $87.3\pm0.5$ & $93.6\pm0.3$ & $67.0\pm0.4$ & $79.9\pm0.3$ & $42.5\pm1.1$ & $61.5\pm1.0$ \\
+MAML (Big)~\citep{zhou2021meta} & $89.3\pm0.4$ & $94.8\pm0.3$ & $69.6\pm0.4$ & $83.2\pm0.3$ & $37.2\pm1.1$ & $\underline{63.2}\pm1.0$ \\
+ANIL~\citep{raghu2020rapid,zhou2021meta} & $86.4\pm0.5$ & $93.2\pm0.3$ & $67.5\pm3.5$ & $79.8\pm0.3$ & $43.0\pm1.1$ & $62.3\pm1.0$ \\
+ProtoNets~\citep{snell2017prototypical,zhou2021meta} & $92.9\pm0.4$ & $\underline{97.4}\pm0.2$ & $\mathbf{85.1}\pm0.3$ & $\mathbf{94.3}\pm0.2$ & $34.6\pm0.5$ & $54.5\pm0.6$ \\
+MAML + D8~\citep{zhou2021meta} & $\underline{94.6}\pm0.4$ & $96.4\pm0.3$ & $82.6\pm0.3$ & $85.1\pm0.3$ & $\underline{44.9}\pm1.2$ & $56.8\pm1.1$ \\
+MSR~\citep{zhou2021meta} & $\mathbf{95.3}\pm0.3$ & $\mathbf{97.7}\pm0.2$ & $\underline{84.3}\pm0.2$ & $\underline{92.6}\pm0.2$ & $\mathbf{45.5}\pm1.1$ & $\mathbf{65.2}\pm1.0$ \\
+aSRR (Alg.~\ref{alg:asrr}) & --- & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular*}
+\end{table}

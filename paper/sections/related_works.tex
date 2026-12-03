@@ -15,13 +15,12 @@ differentiable relaxation and an implicit hypergradient. MSR
 \cite{zhou2021meta} meta-learns a continuous reparameterization,
 together with numerical initialization and adaptation rates.
 We adapt both methods to the same first-layer transfer protocol and
-fit fresh numerical coefficients on each target task.
+fit fresh numerical coefficients on each new task.
 
 Weight tying and quantization also learn equality groups.
 Soft weight tying~\cite{nowlan1991adaptive}, trained quantization
 \cite{han2016deep}, LUT-Q~\cite{cardinaux2018iteratively} and
 weight-sharing regularization~\cite{shakerinava2024weight} learn these
-groups during numerical training. aSRR constructs signed groups
-using weight profiles from fitted source models and paired gradients.
-It combines their directions with source statistics to obtain a
-fixed basis for transfer.
+groups during numerical training. aSRR infers signed groups from
+weight profiles across train tasks and rotates their basis toward
+directions that distinguish classes in those tasks.

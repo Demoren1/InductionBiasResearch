@@ -310,12 +310,14 @@ $\mathbf Y=[\mathbf y_1,\ldots,\mathbf y_T]\in\mathbb R^{E\times T}$.
        =\sigma_p\sigma_{p_0}$.
     This proves the claim about relative signs.
 
-    A candidate with the same contrast space has the same
-    signatures and must satisfy all these merges.
-    Its partition is therefore a coarsening of the recovered
-    partition. Since both have $m$ nonempty groups, the partitions
-    agree up to their group names.
 \end{proof}
+
+When every $G_j$ is connected, $\mathcal S$ also identifies $g$
+among partitions of the same indices into $m$ nonempty groups with
+the same neuron assignment. A candidate with the same contrast space
+has the same pair signatures and must respect every recovered merge.
+It therefore contains each true group within one candidate group.
+Since both partitions have $m$ groups, they agree up to renaming.
 
 The same comparisons are valid on a single generic task.
 For a log code magnitude vector $\mathbf u\in\mathbb R^m$, each
@@ -328,10 +330,8 @@ ratios make exactly the joins in Lemma~\ref{lem:theory-signatures}.
 
 For example, all groups are recovered when one neuron contains
 every code and every other neuron contains at least two distinct codes.
-Theorem~\ref{thm:theory-cooccurrence} also covers structures with
-no repeated code pairs.
 
-\begin{corollary}[Identification from a sufficiently diverse source set]
+\begin{corollary}[Identification from sufficiently diverse train tasks]
     \label{cor:theory-task-diversity}
     Let $\mathcal G$ be a finite set of candidate groupings of
     $\mathcal E$, including $g$, with the neuron assignment fixed.
@@ -345,13 +345,77 @@ no repeated code pairs.
 \begin{proof}
     The columns of $\mathbf Y$ span $\mathcal S$.
     Every candidate explaining the magnitudes contains this span.
-    Equal dimensions
-    make the spaces equal; Theorem~\ref{thm:theory-pair-recovery}
-    then identifies the groups.
+    Equal dimensions give equal spaces, so the fixed-code-count
+    uniqueness argument above identifies the groups.
 \end{proof}
 
-\subsection{Code co-occurrence and reciprocal ambiguity}
-\label{app:theory-cooccurrence}
+\subsection{Local convergence of the rotated basis}
+\label{app:theory-asrr-local}
+
+\begin{proof}[Proof of Proposition~\ref{prop:theory-asrr-ties}]
+    Write $\mathbf A_\star$ for the Frobenius-normalized Gram matrix
+    of $\mathbf Z_\star$. A correct merge joins two parts of one
+    true group with the true relative sign. At any partition reached
+    by correct merges, the Ward cost in Lemma~\ref{lem:theory-signed-merge}
+    gives zero gain to correct merges and negative gain to incorrect ones
+    under $\mathbf A_\star$. Let $\Delta$ be the
+    minimum gap between the best correct and best incorrect gains over
+    signed partitions reachable by correct merges with more than $r$
+    groups. There are finitely many such partitions, so $\Delta>0$.
+    Set $\Delta=+\infty$ if no merge is needed.
+
+    For a candidate merge of $E,E'$ with sign $s$, the unit direction
+    discarded from their span is
+    \[
+        \mathbf v_s=
+        \frac{\sqrt{|E'|}\,\mathbf u_E-s\sqrt{|E|}\,\mathbf u_{E'}}
+             {\sqrt{|E|+|E'|}} .
+    \]
+    The gain in~\eqref{eq:asrr-merge} for score $M$ is
+    $-\mathbf v_s^{\mathsf T}M\mathbf v_s$, so perturbing the score
+    changes each gain by at most $\|\mathbf A_b-\mathbf A_\star\|_2$.
+    Thus every maximizing merge is correct, starting from singletons,
+    whenever
+    \[
+        2\|\mathbf A_b-\mathbf A_\star\|_2<\Delta.
+    \]
+    The normalized Gram matrix is continuous at the nonzero
+    $\mathbf Z_\star$, so this holds for all sufficiently small
+    $\|\mathbf E\|_F$.
+
+    The recovered signed projector is $P_\star$. It fixes every
+    column of $\mathbf Z_\star$, so
+    $(\mathbf I-P_\star)\mathbf Z_b=(\mathbf I-P_\star)\mathbf E$.
+    For $\|\mathbf E\|_F<\|\mathbf Z_\star\|_F$, the reverse triangle
+    inequality gives
+    \[
+        e_b=\frac{\|(\mathbf I-P_\star)\mathbf E\|_F}
+                  {\|\mathbf Z_\star+\mathbf E\|_F}
+           \le\frac{\|\mathbf E\|_F}
+                    {\|\mathbf Z_\star\|_F-\|\mathbf E\|_F}.
+    \]
+
+    Let $\lambda_{\max}=\max\Lambda$. For the first rule
+    in~\eqref{eq:asrr-rotation}, $\phi_j(\lambda)\le\lambda_{\max}e_b\theta_j$.
+    For the second,
+    the clipped block factor divided by $e_b>0$ increases up to
+    $e_b=1/\sqrt{r+1}$ and decreases thereafter. Its maximum is
+    $\sqrt{r+1}$, so $\phi_j(\star)\le\sqrt{r+1}\,e_b\theta_j$.
+    Both rotations vanish at $e_b=0$. On each principal plane the
+    projector difference has norm $\sin\phi_j(p)$. The planes are
+    mutually orthogonal and $\theta_j\le\pi/2$, giving
+    \[
+        \|P_{\mathbf B_b(p)}-P_\star\|_2
+        =\max_j\sin\phi_j(p)\le C_{r,\Lambda}e_b,
+        \qquad
+        C_{r,\Lambda}=\frac{\pi}{2}\max\{\lambda_{\max},\sqrt{r+1}\}.
+    \]
+    This proves~\eqref{eq:asrr-local-convergence} for all choices of
+    the statistical basis and either rotation rule.
+\end{proof}
+
+\subsection{Ambiguities and small code budgets}
+\label{app:theory-obstructions}
 
 \begin{lemma}[Reciprocal ambiguity]
     \label{lem:theory-reciprocal}
@@ -380,79 +444,9 @@ no repeated code pairs.
     If the new grouping were a renaming of the old one by a
     permutation $\phi$, each co-occurring pair $a,b$ would force
     $\phi(a)=b$ and $\phi(b)=a$.
-    Each code would then have only one neighbour in
-    $G_{\mathrm{code}}$. This contradicts connectedness of that graph
-    on $m\ge3$ vertices.
+    Every code would then co-occur with only one other code,
+    disconnecting the calibration graph for $m\ge3$.
 \end{proof}
-
-\begin{proof}[Proof of Theorem~\ref{thm:theory-cooccurrence}]
-    Necessity follows from Lemma~\ref{lem:theory-reciprocal}.
-    For sufficiency, let $g'$ use $m$ codes and satisfy
-    $\mathcal S'=\mathcal S$.
-    Since $G_{\mathrm{code}}$ is connected,
-    $r:=\dim\mathcal S=m-1$.
-    Use an orthonormal basis $\mathbf Q$ of this space and the pair
-    signatures of Appendix~\ref{app:theory-pairs}.
-    Lemma~\ref{lem:theory-signatures} determines the same local
-    groups for $g$ and $g'$.
-
-    Nonzero signatures up to a common minus sign correspond to
-    unordered pairs of codes. Choose one oriented representative
-    per such class and form a matrix $\mathbf D$ with those
-    signatures as rows.
-    For each grouping, let $\mathbf B$ or
-    $\mathbf B'$ have one row per class, equal to the
-    difference of the standard basis vectors at its ordered code
-    endpoints. Thus these are the edge-by-vertex incidence
-    matrices of the simple co-occurrence graphs.
-    Every used code occurs in a local pair, since every neuron
-    has at least two local groups.
-
-    There are full-row-rank matrices
-    $\mathbf T,\mathbf T'\in\mathbb R^{r\times m}$
-    with $\mathbf M=\mathbf Q\mathbf T$ and
-    $\mathbf M'=\mathbf Q\mathbf T'$.
-    The signature identity gives
-    $$
-        \mathbf D\mathbf T=\mathbf B,
-        \qquad
-        \mathbf D\mathbf T'=\mathbf B'.
-    $$
-    Connectedness of $G_{\mathrm{code}}$ gives
-    $\operatorname{rank}\mathbf B=m-1=r$.
-    Therefore $\mathbf D$ has rank $r$, both incidence matrices
-    have the same image as $\mathbf D$, and $G'_{\mathrm{code}}$ is
-    connected. Their real cycle spaces on the labelled edges agree.
-
-    The minimal nonempty sets of edges with nonzero coordinates in
-    real cycle vectors are the edge sets of simple cycles. Hence the
-    edge correspondence preserves cycles.
-    The shared cycles place all edges of $G'_{\mathrm{code}}$ in one
-    2-connected block, and every vertex is used.
-    Whitney's theorem for a 3-connected graph makes this
-    correspondence arise from a vertex isomorphism
-    \cite{fomin2020whitney}. After renaming codes, the incidence
-    matrices therefore differ only by row signs:
-    $\mathbf B'=\mathbf F\mathbf B$,
-    where $\mathbf F$ is diagonal with entries in $\{-1,1\}$.
-
-    Equality of incidence images makes the cycle space invariant
-    under $\mathbf F$. Cycle vectors with zeros outside a given simple
-    cycle form a one-dimensional space, so all entries of $\mathbf F$
-    on that cycle agree.
-    In a 2-connected graph all edges are linked by common cycles;
-    thus $\mathbf F$ is either the identity or its negative.
-
-    The identity gives the same ordered endpoints for all local
-    pairs, hence the same groups at every index.
-    A common reversal is impossible in a neuron containing three
-    codes: if indices $p,q,u$ use distinct codes $a,b,c$, reversing
-    $(p,q)$ assigns $b$ to $p$, whereas reversing $(p,u)$ assigns
-    $c$ to $p$. The groups therefore agree.
-\end{proof}
-
-\subsection{Further ambiguities and small code budgets}
-\label{app:theory-obstructions}
 
 \begin{proposition}[A code cut vertex]
     \label{prop:theory-code-cut}
@@ -527,8 +521,8 @@ preserving the triple in the first neuron.
     Lemma~\ref{lem:theory-reciprocal}.
     If a triple is present, its neuron shares a second code with
     every other occurrence of each code. Thus all graphs
-    $G_j$ are connected, and
-    Theorem~\ref{thm:theory-pair-recovery} again proves uniqueness.
+    $G_j$ are connected, and the fixed-code-count consequence of
+    Theorem~\ref{thm:theory-pair-recovery} gives uniqueness.
 \end{proof}
 
 \subsection{Cycle tests and equivalent contrast spaces}
@@ -617,59 +611,8 @@ Theorem~\ref{thm:theory-cycle-equivalence} thus proves that this
 construction enumerates precisely the magnitude-equivalent
 partitions, up to code names.
 
-\subsection{Complementary information across tasks}
+\subsection{Coincident codes and partial weight observations}
 \label{app:theory-partial}
-
-\subsubsection{Completing local group relations}
-
-\begin{proof}[Proof of Proposition~\ref{prop:theory-partial-completion}]
-    Every reported equality must hold throughout its connected
-    component. Thus any admissible grouping assigns a single code
-    to each contracted block. Reported differences require adjacent
-    blocks in $F$ to receive different codes, so the assignment is
-    a proper colouring with at most $m$ colours.
-    Conversely, merging the blocks of each colour satisfies every
-    reported equality and difference. These two constructions are
-    inverse up to code names.
-
-    The true grouping makes the constraints feasible.
-    A connected bipartite graph with at least two vertices has one
-    two-colour partition: choosing a colour at one vertex fixes all
-    others by path parity. If $F$ is disconnected, reverse the
-    colours in one component only. This changes whether a vertex
-    in that component shares a colour with a vertex outside it,
-    producing a different partition with at most two colours.
-\end{proof}
-
-For larger budgets, an explicit sufficient condition is a clique
-of $m$ anchor blocks such that every other block is adjacent to
-anchors of all but one colour. The clique fixes the $m$ colours,
-and each remaining block has exactly one possible colour.
-Connectedness alone is insufficient for three codes: a path on
-four vertices permits both
-$$
-    \{\{1,3\},\{2\},\{4\}\}
-    \qquad\text{and}\qquad
-    \{\{1\},\{2,4\},\{3\}\}.
-$$
-Both partitions satisfy all three neighbouring differences.
-Additional functional or calibration constraints can narrow the
-set of colourings; the proposition characterizes precisely the
-information in the reported pairwise relations.
-
-In the functional example of
-Section~\ref{sec:theory-complementarity}, positive codes give
-$f_\tau(\mathbf e_p)=w_{\tau,p}$.
-Equal groups at the two observed indices would force equal
-responses, contradicting the values $1$ and $2$.
-Conversely, any assignment of different groups to those indices
-fits the two responses by choosing its own codes as $1$ and $2$.
-The remaining weights do not affect the function at the two inputs
-of that task. Hence each task supplies exactly one neighbouring
-difference. The three tasks form a connected path and determine
-the two groups. They admit a common realization: tasks $1$ and $3$
-use code $1$ on odd indices and code $2$ on even indices; task $2$
-uses these values in the opposite order.
 
 \subsubsection{Coincident code values in individual tasks}
 \label{app:theory-code-collisions}
@@ -795,10 +738,10 @@ a fitted predictor has the required representation or observed mask.
 \section{Stability and task selection}
 \label{app:theory-additional}
 
-\subsection{Stability of source weights and partial relations}
+\subsection{Stability of weights from train tasks and partial relations}
 \label{app:theory-noise}
 
-\subsubsection{Perturbations of source weights}
+\subsubsection{Perturbations of weights from train tasks}
 
 Return to fully observed weights and the matrix $\mathbf Y$ of
 centered observations from Appendix~\ref{app:theory-pairs}. Restrict the finite candidate family to
@@ -894,7 +837,7 @@ Let $\eta\ge0$ bound their operator-norm difference.
 \end{proof}
 
 This error criterion can be related to the observed weights.
-Let the noiseless matrix $\mathbf Y$ of source contrasts have rank
+Let the noiseless matrix $\mathbf Y$ of contrasts on train tasks have rank
 $r$, and let $\sigma_r(\mathbf Y)>0$ be its smallest nonzero singular value.
 Estimating the space by the first $r$ left singular vectors of
 $\widetilde{\mathbf Y}$ gives
@@ -931,7 +874,7 @@ condition
     <\frac{\sigma_r(\mathbf Y)}{16\sqrt{n_{\max}}}.
 \end{equation*}
 The denominator captures group size, while the singular value
-captures excitation by the source tasks.
+captures excitation by the train tasks.
 Small weight magnitudes amplify logarithmic errors.
 Using this condition for fitted models requires an error bound
 for their aligned weights.
@@ -1002,17 +945,6 @@ edge of a spanning tree $2s+1$ times. The proposition is an
 identifiability statement; it does not supply a generally efficient
 algorithm for minimizing violations.
 
-Obtaining a pairwise answer still requires informative numerical
-observations. For the single-neuron functional model in
-Section~\ref{sec:theory-complementarity}, suppose each estimated
-value has error at most $\varepsilon$. Equal groups then give
-an estimated difference of magnitude at most $2\varepsilon$.
-If the codes of different observed groups are separated by
-more than $4\varepsilon$, their estimated difference exceeds
-$2\varepsilon$. This threshold therefore gives correct answers
-on tasks satisfying the error and separation bounds.
-Coincident codes or unavailable coordinates cannot be treated
-as reliable votes for a common group.
 
 The corruption budget above counts pairwise answers.
 If one task supplies several answers and may be corrupted as a
@@ -1249,14 +1181,14 @@ fitting randomness.
 
 Draw $N$ selection tasks independently from the task environment,
 independently of bank construction. On each task draw a training
-sample of the prescribed size, an independent validation sample
+sample of the prescribed size, an independent valid set
 and independent fitting randomness. The empirical selection risk is
 \begin{equation}
     \widehat R(\mathbf I):=\frac1N\sum_{\tau=1}^N
         \mathcal L_{S_\tau^{\mathrm{valid}}}(\widehat f_{\tau,\mathbf I}).
     \label{eq:theory-meta-selection}
 \end{equation}
-Let $\widehat{\mathbf I}_{\mathrm{dev}}$ minimize $\widehat R$
+Let $\widehat{\mathbf I}_{\mathrm{valid}}$ minimize $\widehat R$
 over $\mathcal B$, and let $\delta\in(0,1)$ be a failure probability.
 
 \begin{theorem}[Selection on independent tasks]
@@ -1265,7 +1197,7 @@ over $\mathcal B$, and let $\delta\in(0,1)$ be a failure probability.
     With probability at least $1-\delta$,
     \begin{equation}
         R_{\mathrm{adapt}}
-            (\widehat{\mathbf I}_{\mathrm{dev}})
+            (\widehat{\mathbf I}_{\mathrm{valid}})
         \le
         \min_{\mathbf I\in\mathcal B}
             R_{\mathrm{adapt}}(\mathbf I)
@@ -1287,10 +1219,10 @@ For squared error and cross-entropy, applying this bounded-loss
 statement requires a prespecified bounded loss or an appropriate
 tail analysis.
 
-The source structure-selection samples in
-Section~\ref{sec:method-selection} provide new examples of tasks
-already used to construct the bank.
-Their conditional guarantee concerns those source tasks
+When structure selection uses fresh examples from the same train tasks
+used to construct the bank, the examples are independent conditional on
+those tasks.
+The resulting guarantee concerns the observed train tasks
 (Appendix~\ref{app:theory-selection}).
 Theorem~\ref{thm:theory-transfer} describes the additional
 task-independence condition for a transfer guarantee.
@@ -1301,7 +1233,7 @@ separate requirements.
 \begin{proof}[Proof of Theorem~\ref{thm:theory-transfer}]
     Condition on the information used to construct the bank and
     fix the adaptation rules.
-    For each candidate $\mathbf I$, its validation loss averaged
+    For each candidate $\mathbf I$, its valid loss averaged
     within selection task $\tau$ is an independent observation
     in $[0,L]$ across tasks, with mean
     $R_{\mathrm{adapt}}(\mathbf I)$.
@@ -1321,30 +1253,29 @@ separate requirements.
     empirical minimization inequality. This proves the bound.
 \end{proof}
 
-\subsection{Source selection and candidate coverage}
+\subsection{Selection within train tasks and candidate coverage}
 \label{app:theory-selection}
 
-For the source procedure in
-Section~\ref{sec:method-selection}, condition on the source tasks,
+For selection within train tasks, condition on the tasks,
 all proposal data, the final bank and all fitted candidate predictors.
 Let $q\ge1$ be the number of new independent
-structure-selection examples per source task.
-Their mean population risk on the $T$ source tasks is
-$R_{\mathrm{src}}(\mathbf I)=T^{-1}\sum_{\tau=1}^T
+structure-selection examples per train task.
+Their mean population risk on the $T$ train tasks is
+$R_{\mathrm{train}}(\mathbf I)=T^{-1}\sum_{\tau=1}^T
 R_\tau(\widehat f_{\tau,\mathbf I})$. Let
-$\widehat{\mathbf I}_{\mathrm{src}}$ minimize their empirical
+$\widehat{\mathbf I}_{\mathrm{train}}$ minimize their empirical
 structure-selection loss.
 
-\begin{proposition}[Conditional source-selection bound]
-    \label{prop:theory-source-selection}
+\begin{proposition}[Conditional selection bound for train tasks]
+    \label{prop:theory-train-selection}
     For loss in $[0,L]$ and $\delta\in(0,1)$, with conditional
     probability at least $1-\delta$,
     \begin{equation}
-        R_{\mathrm{src}}(\widehat{\mathbf I}_{\mathrm{src}})
-        \le \min_{\mathbf I\in\mathcal B}R_{\mathrm{src}}(\mathbf I)
+        R_{\mathrm{train}}(\widehat{\mathbf I}_{\mathrm{train}})
+        \le \min_{\mathbf I\in\mathcal B}R_{\mathrm{train}}(\mathbf I)
             +2L\sqrt{\frac{\log(2|\mathcal B|/\delta)}
                               {2Tq}}.
-        \label{eq:appendix-theory-source-selection}
+        \label{eq:appendix-theory-train-selection}
     \end{equation}
 \end{proposition}
 
@@ -1356,10 +1287,10 @@ structure-selection loss.
     argument in the proof of Theorem~\ref{thm:theory-transfer}.
 \end{proof}
 
-This risk averages predictions on the particular source tasks.
+This risk averages predictions on the particular train tasks.
 The independent unit in Theorem~\ref{thm:theory-transfer} is instead
 a newly sampled task, with fresh numerical fitting.
-The two bounds therefore address different sources of uncertainty.
+Only the latter bound also averages over which tasks are drawn.
 
 For the latter setting, define the bank's adaptation approximation
 error relative to the admissible indexators by
@@ -1374,7 +1305,7 @@ Subtracting the infimum from
 \eqref{eq:theory-transfer-bound} gives
 \begin{equation*}
     R_{\mathrm{adapt}}
-        (\widehat{\mathbf I}_{\mathrm{dev}})
+        (\widehat{\mathbf I}_{\mathrm{valid}})
         -\inf_{\mathbf I\in\mathcal I_K}
             R_{\mathrm{adapt}}(\mathbf I)
     \le \varepsilon_{\mathrm{bank}}

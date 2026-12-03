@@ -1,13 +1,13 @@
 \begin{table}[htbp]
 \centering\small
 \caption{Wall-clock seconds to obtain the selected shared basis on one
-Tesla V100 with its host CPU. Totals include Dense source fits whenever
+Tesla V100 with its host CPU. Totals include Dense fits on train tasks whenever
 the method uses them. The aSRR columns show that cost and the subsequent
 basis construction separately. For aSRR, construction includes the
-rotation search on development mini-batches. The last column measures
+rotation search on valid mini-batches. The last column measures
 the time to rotate four permutations using the selected fractions.
-Timings start from prepared source examples and exclude final
-development selection and test refits. Aug-Omniglot timings come from
+Timings start from prepared examples from train tasks and exclude final
+valid selection and test refits. Aug-Omniglot timings come from
 the original run with four fractions and validation-view allocation.
 The HAR Dense fit time is from the original run.}
 \label{tab:transfer-basis-times}

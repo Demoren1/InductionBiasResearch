@@ -22,12 +22,12 @@ In this paper, we study multi-task structure learning by extracting
 shared constraints from solutions to related tasks. For exact recovery,
 an indexator specifies permitted connections, weight-sharing groups and
 fixed signs. For transfer from fitted networks, we construct a shared
-weight basis by relaxing the ties inferred from source tasks.
+weight basis by relaxing the ties inferred from train tasks.
 
 Our central hypothesis is that structural regularities shared across
-source solutions can improve learning from limited data on new tasks.
+solutions on train tasks can improve learning from limited data on new tasks.
 Once a structure has been selected, we hold it fixed and fit fresh
-coefficients and other numerical parameters on each target task.
+coefficients and other numerical parameters on each new task.
 
 \begin{samepage}
 \noindent\textbf{Contributions}
@@ -35,8 +35,7 @@ coefficients and other numerical parameters on each target task.
     \item We give a necessary and sufficient criterion for when observed
         weights across tasks uniquely determine the sharing groups among
         candidate groupings, allowing task-specific coefficients and
-        unknown scales. We also show when partial observations across
-        tasks can determine the groups jointly.
+        unknown scales.
     \item We develop Sign--Ratio Recovery (SRR) and prove that it exactly
         recovers all sharing groups and their relative signs under
         conditions on the observed weight ratios and the co-occurrence
@@ -44,7 +43,7 @@ coefficients and other numerical parameters on each target task.
     \item We develop Approximate Sign--Ratio Recovery (aSRR) to turn
         inferred sharing structure into a shared basis for fitting new
         tasks at a fixed coefficient budget. We give conditions under
-        which aSRR recovers the ties found by SRR within a neuron and
-        bound their deviation after rotating the basis.
+        which aSRR recovers the signed groups found by SRR within a neuron
+        and bound the distance from their span after rotation.
 \end{itemize}
 \end{samepage}

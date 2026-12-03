@@ -2,23 +2,21 @@
 
 Approximate Sign--Ratio Recovery builds a shared weight basis by
 rotating signed group directions toward directions estimated from
-source examples. Validation after fresh refits sets the rotation.
+examples from train tasks. Performance on valid tasks selects the rotation.
 Each new task learns its own coefficients in the selected basis.
 
-For aligned source matrices with nonzero weights in the same positions,
-we characterize exact recovery through scale-invariant magnitudes and sign profiles.
-A condition on the graph of co-occurring codes gives uniqueness even
-when no pair of codes repeats across neurons.
-For partial observations, a completion criterion and a functional
-ReLU example show how several individually ambiguous tasks can
-determine the groups jointly. Recovery from erroneous pairwise
-relations additionally requires sufficient redundancy between
-the observed parts.
+For aligned weights from train tasks on a common nonzero support, centered log
+magnitudes and sign profiles characterize which groupings are compatible
+with the observations. When the centered observations span the contrast
+space, SRR recovers all occurrences of a code and their relative signs
+exactly when the neurons using it are connected by repeated code pairs.
+For blocks satisfying
+Proposition~\ref{prop:theory-asrr-ties}, the rotated aSRR span converges
+to the within-neuron SRR span as the weight-profile error on train tasks tends to zero.
 
-With known connections, aSRR recovers the signed groups in all six
-cross-correlation layouts. At matched sharing budgets, aSRR has the
-highest mean accuracy on the six real datasets when both test views
-are averaged on the augmented datasets. MSR-FC leads on clean
-Aug-miniImageNet test images. Permuting group assignments lowers
-accuracy on clean Aug-Omniglot, FC100, WISDM and transformed
-Aug-miniImageNet, with paired 95\% intervals excluding zero.
+At five shots on Aug-Omniglot, most of the gain over Dense SVD comes
+from transformed test images. Local permutations retain most of that
+gain, while on toroidal MNIST the inferred groups outperform local
+permutations at the largest train size. On Aug-miniImageNet with
+2,500 train images, aSRR improves on MSR-FC in both test accuracy and
+cross-entropy when each method chooses its training epoch on valid.

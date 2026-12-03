@@ -1,83 +1,100 @@
 \section{Experiments}
 \label{sec:experiments}
 
-We evaluate recovery of known groups and transfer to new tasks.
-We compare aSRR with Dense, WSR~\cite{shakerinava2024weight},
-LUT-Q~\cite{cardinaux2018iteratively}, Yeh's method
-\cite{yeh2022equivariance}, and MSR-FC~\cite{zhou2021meta}.
-All sharing methods use the same first-layer coefficient budget
-within each experiment. Yeh (hard) transfers discrete assignments.
-Yeh (soft), MSR-FC and aSRR transfer fixed bases. Dense SVD and the
-statistical basis transfer directions from Dense fits and source
-statistics, respectively. Dense fits an independent weight for every
-permitted connection. Each method fits fresh numerical parameters on the
-same target examples.
+\subsection{Transfer across training sample sizes}
+\label{sec:transfer-sample-size}
 
-\subsection{Synthetic recovery and transfer}
+A transferred basis reduces the number of coefficients a new task must
+estimate, while restricting the first-layer weights it can represent.
+We vary the number of train examples in an episode and measure accuracy
+and cross-entropy on the same test examples at every size. The six
+benchmarks hold out digit pairs (toroidal MNIST~\citep{shakerinava2024weight}),
+classes (Aug-Omniglot and Aug-miniImageNet~\citep{zhou2021meta}),
+superclasses (FC100~\citep{oreshkin2018tadam}) or participants (UCI HAR
+and WISDM~\citep{reyes2013har,weiss2019wisdm}). On the augmented
+benchmarks the train images are clean. Each test image contributes a
+clean and a transformed view with equal weight.
 
-Following the cross-correlation experiments of
-\citet{zhou2021meta,yeh2022equivariance}, we regress 68 outputs on
-70 inputs. Each output uses three adjacent inputs. At each of the
-three offsets, 51 positions share one coefficient and 17 positions
-have their own, giving 54 independent coefficients. We draw six
-independent layouts of the exceptions and give every method the same
-204 permitted connections. The coefficients vary across functions.
-We fit them by ridge regression from one or five training examples
-on each new function.
+\paragraph*{Comparison.}
+Dense fits every permitted weight independently. The constrained methods
+share a common first-layer coefficient budget within each dataset.
+WSR~\citep{shakerinava2024weight}, LUT-Q~\citep{cardinaux2018iteratively}
+and Yeh (hard)~\citep{yeh2022equivariance} transfer discrete assignments.
+Yeh (soft) and MSR-FC~\citep{zhou2021meta} transfer learned bases.
+Inspired by BOLT~\citep{park2026bolt}, our Dense SVD control transfers
+the leading singular directions of each neuron's fitted weights across train tasks.
+The statistical basis transfers directions of
+repeatable class contrasts on those tasks. As a control, we permute
+the signed groups locally and apply the rotation rule selected for
+aSRR. We average this control over four permutations.
 
-\input{sections/transfer_linear_results.tex}
-
-Development retains the unrotated signed basis in all six layouts.
-aSRR recovers every signed pair in all six layouts, and WSR recovers five
-(Table~\ref{tab:transfer-linear}). With one training example, mean test
-MSE is 0.1566 for aSRR, 0.1743 for MSR-FC and 0.1742 for
-Meta-SP~\citep{zhang2026metasp}. The paired 95\% intervals for the
-reduction with aSRR are $[0.0159,0.0194]$ against MSR-FC and
-$[0.0160,0.0194]$ against Meta-SP across layouts.
-With five training examples, Dense can estimate all three permitted
-weights per output and reaches near-zero test MSE.
-
-\subsection{Transfer on real data}
-
-On toroidal MNIST, we split tasks by digit pair, using cyclic shifts
-and a fixed pixel permutation following~\citet{shakerinava2024weight}.
-On Aug-Omniglot and Aug-miniImageNet~\cite{zhou2021meta}, we fit on
-clean training images. We evaluate clean and transformed views of
-each validation image and each test image.
-FC100~\cite{oreshkin2018tadam} splits tasks by image superclass.
-UCI HAR~\cite{reyes2013har} and WISDM~\cite{weiss2019wisdm} split by
-participant. Appendix~\ref{app:transfer-details} gives the splits and
-refit protocol.
-
-Development selects a positive rotation on all six datasets. The
-Aug-Omniglot comparison uses both source validation views to learn or
-select each shared structure. aSRR averages the two source views, and
-development selects $k=16$ (Appendix~\ref{app:aug-omniglot-matched}).
-This increases mean test accuracy by 0.30 percentage points over $k=4$,
-with a paired 95\% interval of $[0.17,0.43]$. The Aug-miniImageNet
-results use the validation-view allocation in
-Appendix~\ref{app:asrr-source-signals}.
-On the common test episodes in Table~\ref{tab:transfer-classification},
-aSRR leads in seven of eight conditions. On Aug-Omniglot, aSRR leads
-Dense SVD by 0.23 points on clean images and MSR-FC by 5.78 points on
-transformed images. MSR-FC leads on clean Aug-miniImageNet images
-by 0.15 points. With equal weight on the two test views, aSRR has the
-highest mean accuracy on both augmented datasets.
-Tables~\ref{tab:bolt-diagonal} and~\ref{tab:aug-omniglot-anchored}
-report comparisons with a common frozen Dense anchor.
+\paragraph*{Selection and evaluation.}
+We choose each method's structure on valid episodes at the largest
+train size and keep it fixed across sizes. For each method and train
+size, valid accuracy selects one Adam rate and epoch for all test
+episodes. Lower valid cross-entropy breaks
+accuracy ties. On each test episode we start from the same seed across
+methods and sizes, fit on its train set, and score the weights from the
+selected epoch on its test set. Appendix~\ref{app:transfer-details}
+gives the candidate epochs, train convergence criterion and episode counts.
 
 \input{sections/transfer_classification_results.tex}
 
-On Aug-Omniglot, the accuracy differences between aSRR and the shuffled
-control are $+1.36$ points on clean images and $-0.09$ on transformed
-images, with paired 95\% intervals of $[1.18,1.53]$ and $[-0.28,0.10]$.
-The drops on FC100, WISDM and transformed Aug-miniImageNet are 0.13,
-0.32 and 0.18 points, with intervals of $[0.02,0.24]$, $[0.05,0.60]$
-and $[0.07,0.29]$.
-The remaining paired intervals include zero.
+\paragraph*{What transfers.}
+Dense SVD tests whether aSRR improves on a weight basis of the same
+rank. The local-permutation control preserves group sizes and the
+rotation rule while changing which input positions share a coefficient.
 
-Table~\ref{tab:transfer-basis-times} reports the one-time cost of
-obtaining the shared bases at the selected source checkpoints. Dense
-fits independent weights directly on each new task.
-\input{sections/transfer_basis_times.tex}
+On five-shot Aug-Omniglot, aSRR reaches 67.47\% accuracy, compared with
+61.50\% for Dense SVD and 66.80\% for local permutations. The gain
+over Dense SVD is 10.56 percentage points on transformed test images
+and 1.38 on clean images. Across 27 disjoint sets of five characters,
+the paired gain is 3.56 points (95\% interval $[1.04,5.78]$).
+The corresponding gain over local permutations is 0.20 points
+($[-1.11,1.44]$). The transferred basis helps on transformed
+characters, while these episodes give little evidence for a benefit
+from the particular group assignments.
+
+On Aug-miniImageNet with 2,500 train images, aSRR reaches 49.19\%
+accuracy and cross-entropy 1.255, compared with 47.22\% and 1.295 for
+MSR-FC. Across the 24 paired test episodes, the accuracy difference
+is $+1.97$ points ($[0.67,3.22]$) and the cross-entropy difference is
+$-0.039$ nats ($[-0.064,-0.015]$). Valid selected epoch 900 at Adam
+rate $0.001$ for aSRR and epoch 405 at the same rate for MSR-FC. The
+local permutations reach 49.44\% accuracy and cross-entropy 1.251.
+On FC100 the gain over Dense is 2.22 points at 25 train images
+($[1.07,3.42]$) and 0.40 points at 2,500 ($[-0.15,0.93]$).
+Cross-entropy for aSRR is higher at 25 images (2.011 versus 1.786)
+and lower at 2,500 (0.937 versus 0.969). Local permutations reach
+63.29\% accuracy at 2,500 images, compared with 63.03\% for aSRR.
+At 2,500 images the earlier 64-episode comparison with two starts
+estimated a gain of 0.68 points ($[0.37,0.99]$).
+
+On toroidal MNIST at 1,000 train examples, valid selects the unrotated
+signed basis. It reaches 88.81\% accuracy against 76.05\% for local
+permutations, a paired difference of 12.77 points ($[9.02,16.36]$
+across ten digit pairs). Dense SVD reaches 88.00\% on the same pairs.
+At the largest train sizes on the activity datasets, aSRR and local
+permutations reach 98.33\% and 98.47\% on UCI HAR, and 66.60\% and
+66.94\% on WISDM. Both bases exceed Dense SVD on these panels.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{support_benchmarks_1.pdf}\\[2pt]
+\includegraphics[width=.98\linewidth]{support_benchmarks_2.pdf}
+\caption{Test accuracy and cross-entropy against the number of train
+examples per episode. The grid below each pair of curves gives the epoch
+selected on valid for that method and size. When some fits converge
+earlier, the smaller number gives the earliest epoch used. A range
+means that every fit converged before the selected epoch. We compare
+every epoch through 150, every fifth through 600 and every 25th thereafter.
+The two augmented benchmarks average paired clean and transformed test
+images. Figure~\ref{fig:support-views} separates the two views.}
+\label{fig:support-curves}
+\end{figure}
+\FloatBarrier
+
+\subsection{Transfer to frozen CNN features}
+\label{sec:transfer-cnn}
+\input{sections/transfer_cnn_results}
 \FloatBarrier
