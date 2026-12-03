@@ -1,0 +1,17 @@
+# Aug-Omniglot 5-way 5-shot on Conv4
+
+The full MSR reproduction runs first. The paired comparison replaces the weight parameterization in all four convolutions and the output layer with aSRR. Both networks learn an initialization and per-parameter-tensor SGD step sizes across episodes. Both update convolutional coefficients on the five clean train drawings of each class in each new episode.
+
+## Shared design
+
+Use the TorchMeta Vinyals split of 1,028 train, 172 valid and 423 test characters, with class rotations of 0, 90, 180 and 270 degrees. Sample five rotated identities without replacement. Within each identity, permute the 20 drawings without replacement, assign five to train and 15 to the held-out part. On held-out images only, apply the published torchvision/PIL composition in order: random resized crop to 28 pixels (scale 0.8–1), vertical and horizontal flip with probability 0.5 each, and a bilinear rotation within ±30°. The seed for each episode fixes all draws and all transformations for both arms. Table 3 scores transformed test images. [Zhou et al., §6, Table 3 and Appendix D.3](https://arxiv.org/pdf/2007.02933#page=17)
+
+Use the cited Omniglot MAML backbone with four 64-channel 3×3 convolutions, stride two, SAME padding, task-local batch normalization, ReLU, spatial averaging and a five-output linear layer. The train and held-out examples have separate task-local normalization statistics. The channel scales and biases are trainable and adaptable in both arms. The public authors’ image training code is marked WIP. The use of 15 held-out drawings, the precise normalization convention and the checkpoint selection below are explicit reconstruction choices. [MAML backbone](https://github.com/cbfinn/maml/blob/master/maml.py) · [MSR code](https://github.com/AllanYangZhou/metalearning-symmetries)
+
+Train for 60,000 outer Adam updates, learning rate 0.001, 32 tasks per update, exact second-order gradients, one inner SGD step at meta-training, three at valid and test. Inner step sizes start at 0.4. Every 2,000 updates score the same 100 valid episodes. Select the most correct predictions, breaking ties by lower CE and earlier update. Evaluate each selected checkpoint once on the same 1,000 test episodes. Match all episode identities and image hashes before calculating paired accuracy and CE differences. Report the authors’ 97.7 ± 0.2% separately from the local reproduction.
+
+## Weight budgets and basis selection
+
+MSR uses square Kronecker factors on the input, output and spatial axes of the conv kernels and the input/output axes of the linear readout. It adapts 111,488 numerical kernel and linear coefficients. aSRR uses the ranks 5, 288, 288, 288 and 32 per output neuron, respectively, out of 9, 576, 576, 576 and 64 input coordinates. This gives 55,776 numerical coefficients. Each arm also adapts 773 bias and normalization scalars. This comparison shares the architecture and episode protocol. The filter coefficient budgets differ.
+
+Build aSRR from Dense fits to train episodes, align channels consistently between layers and form local statistics from receptive-field inputs. SignedMerge groups followed by the statistical rotation determine the fixed basis. Select between the scaled and analytic rotation policies using valid episodes. Meta-train the initialization and inner step sizes in those fixed coordinates for the same 60,000 updates as MSR. Record the extra train-only basis fitting separately. Freeze the basis and its construction/selection details before consulting test outcomes.

@@ -72,7 +72,24 @@ def initialize(dataset, shots, ways, method, device):
     return parameters, rates, len(channels)
 
 
-def features(parameters, images, layers, dataset, method):
+def decode_basis(parameters, prefix):
+    basis = parameters[prefix + ".basis"]
+    coords = parameters[prefix + ".codes"]
+    blocks, dimension, rank = basis.shape
+    return torch.einsum("bdr,bhr->bhd", basis, coords.reshape(blocks, -1, rank)).reshape(
+        len(coords), dimension
+    )
+
+
+def same_pad(x, kernel, stride):
+    pad = []
+    for length in reversed(x.shape[-2:]):
+        extra = max(0, ((length - 1) // stride) * stride + kernel - length)
+        pad.extend((extra // 2, extra - extra // 2))
+    return F.pad(x, pad)
+
+
+def features(parameters, images, layers, dataset, method, *, same_padding=False):
     if method == "d8":
         from .images_d8 import features as d8_features
 
@@ -80,7 +97,9 @@ def features(parameters, images, layers, dataset, method):
     x = images
     for layer in range(layers):
         prefix = f"conv{layer}"
-        if prefix + ".index" in parameters:
+        if method == "asrr":
+            weight = decode_basis(parameters, prefix).reshape(-1, x.shape[1], 3, 3)
+        elif prefix + ".index" in parameters:
             index = parameters[prefix + ".index"].long()
             codes = parameters[prefix + ".codes"]
             dictionary = torch.cat((codes.new_zeros(1), codes))
@@ -95,8 +114,10 @@ def features(parameters, images, layers, dataset, method):
                                   parameters[prefix + ".warp_in"],
                                   parameters[prefix + ".warp_space"]).reshape_as(weight)
         stride = 2 if dataset == "omniglot" else 1
+        if same_padding:
+            x = same_pad(x, size, stride)
         x = F.conv2d(x, weight, parameters[prefix + ".bias"], stride=stride,
-                     padding=size // 2)
+                     padding=0 if same_padding else size // 2)
         mean = x.mean((0, 2, 3), keepdim=True)
         variance = (x - mean).square().mean((0, 2, 3), keepdim=True)
         x = (x - mean) * torch.rsqrt(variance + 1e-5)
@@ -110,17 +131,19 @@ def features(parameters, images, layers, dataset, method):
     return x
 
 
-def forward(parameters, images, layers, dataset, method):
-    x = features(parameters, images, layers, dataset, method)
+def forward(parameters, images, layers, dataset, method, *, same_padding=False):
+    x = features(parameters, images, layers, dataset, method, same_padding=same_padding)
     if method == "msr":
         x = F.linear(x, parameters["head.warp_in"])
-    x = F.linear(x, parameters["head.weight"], parameters["head.bias"])
+    weight = decode_basis(parameters, "head") if method == "asrr" else parameters["head.weight"]
+    x = F.linear(x, weight, parameters["head.bias"])
     if method == "msr":
         x = F.linear(x, parameters["head.warp_out"])
     return x
 
 
-def episode_logits(parameters, rates, sx, sy, qx, layers, dataset, method, steps, ways, shots):
+def episode_logits(parameters, rates, sx, sy, qx, layers, dataset, method, steps, ways, shots,
+                   *, same_padding=False):
     if method == "proto":
         support = features(parameters, sx, layers, dataset, method).reshape(ways, shots, -1).mean(1)
         query = features(parameters, qx, layers, dataset, method)
@@ -130,12 +153,13 @@ def episode_logits(parameters, rates, sx, sy, qx, layers, dataset, method, steps
     for _ in range(steps):
         def support_loss(local):
             combined = {**adapted, **local}
-            return F.cross_entropy(forward(combined, sx, layers, dataset, method), sy)
+            return F.cross_entropy(forward(combined, sx, layers, dataset, method,
+                                           same_padding=same_padding), sy)
 
         gradients = torch.func.grad(support_loss)({name: adapted[name] for name in rates})
         adapted = {name: value - rates[name] * gradients[name] if name in rates else value
                    for name, value in adapted.items()}
-    return forward(adapted, qx, layers, dataset, method)
+    return forward(adapted, qx, layers, dataset, method, same_padding=same_padding)
 
 
 def validation(parameters, rates, episodes, layers, dataset, method, ways, shots, count=100):

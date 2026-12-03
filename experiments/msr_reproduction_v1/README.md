@@ -1,5 +1,43 @@
 # MSR reproduction
 
+## Resume Aug-Omniglot 5-way 5-shot on one B200
+
+The portable checkpoint contains the full MSR Conv4 weights, the learned inner
+step sizes and all 50 Adam states after outer update 500 of 60,000. Run from the
+repository root in a CUDA-enabled PyTorch environment with B200 support and a
+matching torchvision build, NumPy and Pillow. The producing environment used
+PyTorch 2.14.0, torchvision 0.29.0, NumPy 2.5.3 and Pillow 12.3.0. Use a
+persistent working directory for the cache and subsequent checkpoints.
+
+```bash
+python -m experiments.msr_reproduction_v1.matched_omniglot msr --device cuda \
+  --resume-from artifacts/omniglot_matched_conv4_2026-12-03/msr/step-00500.pt
+```
+
+The first resumed update is 501. The data loader fetches the two official image
+archives and the TorchMeta class lists, checks their SHA-256 digests and caches
+the 28 × 28 inputs. On a cluster with network access only at the login node,
+preload them on a shared filesystem with
+`python -m experiments.msr_reproduction_v1.matched_omniglot_data`.
+Alternatively, set `OMNIGLOT_RAW_DIR` to a directory containing both image zip
+files and the three split JSON files.
+
+The episode ID fixes the drawings and PIL transformations independently of
+worker order. Later checkpoints are saved under
+`artifacts/local/omniglot_matched_conv4_2026-12-03/msr/` every 100 updates.
+Repeating the command takes the latest local checkpoint. Validation selects
+the weights every 2,000 updates. At completion the runner evaluates the chosen
+weights on 1,000 test episodes and writes accuracy and CE under
+`artifacts/omniglot_matched_conv4_2026-12-03/msr/`.
+
+The portable checkpoint SHA-256 is
+`60c6120d489e1a6407185ef9e31ad17ba35fbcb9f622d7e7187fc9417e58ba80`.
+Its tensors and optimizer state were checked on CPU. Continuing on CUDA
+preserves the episode schedule and can produce different floating-point
+trajectories from MPS. See the [experiment protocol](../../artifacts/omniglot_matched_conv4_2026-12-03/protocol.md).
+
+## November reproduction series
+
 This is a separate experiment series requested on 14 November 2026. It does
 not modify the manuscript. The target is the complete experimental scope of
 Zhou, Knowles and Finn, *Meta-Learning Symmetries by Reparameterization*,
