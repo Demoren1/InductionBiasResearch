@@ -237,16 +237,15 @@ perturbation threshold is given in Appendix~\ref{app:theory-asrr-local}.
     sufficiently small,
     $\operatorname{SignedMerge}_r(\mathbf A_b)$ recovers these groups
     and their relative signs. For every orthonormal statistical basis
-    $\mathbf U_b$ of rank $r$ and either rule $p$ in~\eqref{eq:asrr-rotation},
-    the orthogonal projector $P_{\mathbf B_b(p)}$ onto the rotated span
+    $\mathbf U_b$ of rank $r$ and every scale $\lambda\ge0$, the
+    orthogonal projector $P_{\mathbf B_b(\lambda)}$ onto the rotated span
     satisfies
     \begin{equation}
-        \lVert P_{\mathbf B_b(p)}-P_\star\rVert_2
-        \le C_{r,\Lambda} e_b
-        \le C_{r,\Lambda}\frac{\lVert\mathbf E\rVert_F}
-                      {\lVert\mathbf Z_\star\rVert_F-\lVert\mathbf E\rVert_F},
+        \lVert P_{\mathbf B_b(\lambda)}-P_\star\rVert_2
+        \le \frac{\pi}{2}\lambda e_b
+        \le \frac{\pi}{2}\lambda\frac{\lVert\mathbf E\rVert_F}
+                     {\lVert\mathbf Z_\star\rVert_F-\lVert\mathbf E\rVert_F}.
         \label{eq:asrr-local-convergence}
     \end{equation}
-    where $C_{r,\Lambda}$ depends only on the rank and the fixed scale grid.
-    At zero error both rules return the within-neuron SRR span.
+    At zero error the rotation returns the within-neuron SRR span.
 \end{proposition}

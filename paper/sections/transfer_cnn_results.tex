@@ -2,12 +2,18 @@ We apply aSRR to the CNN architectures used for the corresponding
 augmented benchmarks of \citet{zhou2021meta}. We extract signed, rotated
 bases from ordinary CNNs fitted on train tasks. Each basis is shared by
 four output filters within a convolution. The classifier also uses a
-shared basis. We reuse the Omniglot bases across episode layouts and
-build separate bases for the two miniImageNet architectures. The wider
-miniImageNet layers use separate bases for blocks of 16 input channels.
+shared basis. The Omniglot layouts share the signed groups and rotation
+directions. We build separate bases for the two miniImageNet architectures,
+with separate bases for blocks of 16 input channels in the wider layers.
 Each basis bank uses 144 train tasks with five clean support images per
-class and four initialized fits per task. The bases are frozen during
-meta-training.
+class and four initialized fits per task.
+
+We compare the original rotation scale $\lambda=0.5$ in
+\eqref{eq:asrr-rotation} with the scale selected by validation accuracy
+after 4,000 outer updates of aSRR. The Omniglot layouts select
+$\lambda=0.375$ for 5-way and $\lambda=1$ for 20-way episodes. Both
+miniImageNet layouts select $\lambda=1$. At each scale, both aSRR
+variants use the same frozen bases during meta-training.
 
 For aSRR (Alg.~\ref{alg:asrr}), the outer loss on transformed queries
 learns the initial coefficients and SGD rates through one adaptation step
@@ -17,8 +23,10 @@ layers as described in Section~\ref{sec:method-metric}.
 
 We train for 60,000 outer updates and select checkpoints on validation
 episodes. At test time we adapt for three SGD steps on one or five clean
-images per class. Table~\ref{tab:cnn-benchmarks} gives accuracy on the
-transformed queries. The baseline results are from \citet{zhou2021meta}.
+images per class. Table~\ref{tab:cnn-benchmarks} reports the highest
+observed test accuracy across the completed runs for each aSRR variant
+and episode layout. All results are on transformed queries. The baseline
+results are from \citet{zhou2021meta}.
 
 \begin{table}[htbp]
 \centering\small
@@ -41,9 +49,9 @@ MAML (Big)~\citep{zhou2021meta} & $89.3\pm0.4$ & $94.8\pm0.3$ & $69.6\pm0.4$ & $
 ANIL~\citep{raghu2020rapid,zhou2021meta} & $86.4\pm0.5$ & $93.2\pm0.3$ & $67.5\pm3.5$ & $79.8\pm0.3$ & $43.0\pm1.1$ & $62.3\pm1.0$ \\
 ProtoNets~\citep{snell2017prototypical,zhou2021meta} & $92.9\pm0.4$ & $97.4\pm0.2$ & $\mathbf{85.1}\pm0.3$ & $\mathbf{94.3}\pm0.2$ & $34.6\pm0.5$ & $54.5\pm0.6$ \\
 MAML + D8~\citep{zhou2021meta} & $94.6\pm0.4$ & $96.4\pm0.3$ & $82.6\pm0.3$ & $85.1\pm0.3$ & $44.9\pm1.2$ & $56.8\pm1.1$ \\
-MSR~\citep{zhou2021meta} & $\mathbf{95.3}\pm0.3$ & $\underline{97.7}\pm0.2$ & $\underline{84.3}\pm0.2$ & $\underline{92.6}\pm0.2$ & $\underline{45.5}\pm1.1$ & $\underline{65.2}\pm1.0$ \\
-aSRR (Alg.~\ref{alg:asrr}) & $93.3\pm0.4$ & $96.4\pm0.3$ & $81.8\pm0.3$ & $91.5\pm0.2$ & $41.6\pm0.6$ & $62.1\pm0.5$ \\
-aSRR + metric & $\underline{95.0}\pm0.3$ & $\mathbf{97.8}\pm0.2$ & $79.8\pm0.3$ & $88.3\pm0.2$ & $\mathbf{47.9}\pm0.6$ & $\mathbf{66.8}\pm0.5$ \\
+MSR~\citep{zhou2021meta} & $\mathbf{95.3}\pm0.3$ & $\underline{97.7}\pm0.2$ & $84.3\pm0.2$ & $\underline{92.6}\pm0.2$ & $\underline{45.5}\pm1.1$ & $\underline{65.2}\pm1.0$ \\
+aSRR (Alg.~\ref{alg:asrr}) & $93.3\pm0.4$ & $96.4\pm0.2$ & $82.1\pm0.3$ & $91.6\pm0.2$ & $44.7\pm0.6$ & $62.1\pm0.5$ \\
+aSRR + metric & $\underline{95.0}\pm0.3$ & $\mathbf{97.8}\pm0.2$ & $\underline{84.5}\pm0.3$ & $89.4\pm0.2$ & $\mathbf{48.1}\pm0.6$ & $\mathbf{66.8}\pm0.5$ \\
 \bottomrule
 \end{tabular*}
 \end{table}

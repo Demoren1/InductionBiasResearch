@@ -1,21 +1,25 @@
-"""Paired clean-train, transformed-valid/test Omniglot episodes for Conv4."""
+"""Paired clean-support and transformed-query episodes for CNN benchmarks."""
 
 import hashlib
 import io
 import json
+import math
 import os
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import torch
 from PIL import Image, ImageOps
-from torchvision import transforms
 
 
 ROOT = Path("artifacts/local/omniglot_matched_conv4_2026-12-03")
 REPORT = Path("artifacts/omniglot_matched_conv4_2026-12-03")
 WAYS, SHOTS, HELD = 5, 5, 15
+MINI_IMAGES = Path(
+    "artifacts/local/aug_miniimagenet_2026-12-03/images/miniimagenet"
+)
 SEEDS = {"train": 421100, "val": 723311, "test": 260318079}
 ASSETS = {
     "images_background.zip": "ad41ab679c8b5d90b271ef46be6987cc81211774a695c29dcc5367b2b26ee640",
@@ -24,6 +28,26 @@ ASSETS = {
     "val.json": "4aca6cbef626e818dace533b4c46363830eaaa158f2d06e29beb3e9772258d5f",
     "test.json": "c3604a268c3e6bfb5f010e839dd986d0f149bfc81a93cf5de239a0543effea86",
 }
+
+
+@dataclass(frozen=True)
+class ImageTask:
+    dataset: str = "omniglot"
+    ways: int = WAYS
+    shots: int = SHOTS
+    held: int = HELD
+    mini_images: Path = MINI_IMAGES
+
+    @property
+    def meta_batch(self):
+        return 32 if self.dataset == "omniglot" else 10
+
+    @property
+    def layers(self):
+        return 5 if self.dataset == "miniimagenet" and self.shots == 5 else 4
+
+
+DEFAULT_TASK = ImageTask()
 
 
 def raw_asset(name):
@@ -101,22 +125,47 @@ def prepare(split):
     return dest
 
 
+class OmniglotAugmentation:
+    """Apply the published PIL transforms in TorchVision's RNG order."""
+
+    def __init__(self, side=28):
+        self.side = side
+        self.sample = torch.empty(1)
+        self.offset = torch.empty(1, dtype=torch.int64)
+        self.log_ratio = torch.log(torch.tensor((0.75, 4 / 3))).tolist()
+
+    def __call__(self, image):
+        side = self.side
+        for _ in range(10):
+            area = side * side * self.sample.uniform_(0.8, 1.0).item()
+            self.sample.uniform_(*self.log_ratio).exp_()
+            ratio = self.sample.item()
+            width = round(math.sqrt(area * ratio))
+            height = round(math.sqrt(area / ratio))
+            if 0 < width <= side and 0 < height <= side:
+                top = torch.randint(0, side - height + 1, (1,), out=self.offset).item()
+                left = torch.randint(0, side - width + 1, (1,), out=self.offset).item()
+                if width != side or height != side:
+                    image = image.crop((left, top, left + width, top + height))
+                    image = image.resize((side, side), Image.Resampling.BILINEAR)
+                break
+        if torch.rand((1,), out=self.sample).item() < 0.5:
+            image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        if torch.rand((1,), out=self.sample).item() < 0.5:
+            image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        angle = self.sample.uniform_(-30.0, 30.0).item()
+        return image.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=0)
+
+
 class EpisodeBatches(torch.utils.data.Dataset):
-    def __init__(self, split, batch, seed=None):
-        self.path = prepare(split)
+    def __init__(self, split, batch, seed=None, *, task=DEFAULT_TASK):
+        self.task = task
+        self.omniglot = task.dataset == "omniglot"
+        self.path = prepare(split) if self.omniglot else task.mini_images / f"{split}.npy"
         self.seed = SEEDS[split] if seed is None else seed
         self.batch = batch
         self.images = None
-        self.transform = transforms.Compose(
-            [
-                transforms.RandomResizedCrop(28, scale=(0.8, 1.0)),
-                transforms.RandomVerticalFlip(0.5),
-                transforms.RandomHorizontalFlip(0.5),
-                transforms.RandomRotation(
-                    30, interpolation=transforms.InterpolationMode.BILINEAR
-                ),
-            ]
-        )
+        self.transform = None
 
     def __len__(self):
         return (2**31 - 1) // self.batch
@@ -124,9 +173,13 @@ class EpisodeBatches(torch.utils.data.Dataset):
     def __getitem__(self, index):
         if self.images is None:
             self.images = np.load(self.path, mmap_mode="r")
-        clean = np.empty((self.batch, WAYS * SHOTS, 1, 28, 28), dtype=np.uint8)
-        held = np.empty((self.batch, WAYS * HELD, 1, 28, 28), dtype=np.uint8)
-        ids = np.empty((self.batch, WAYS), dtype=np.int64)
+            self.transform = OmniglotAugmentation(self.images.shape[-1])
+        task = self.task
+        shape = (1, 28, 28) if self.omniglot else self.images.shape[-3:]
+        clean = np.empty((self.batch, task.ways * task.shots, *shape), dtype=np.uint8)
+        held = np.empty((self.batch, task.ways * task.held, *shape), dtype=np.uint8)
+        ids = np.empty((self.batch, task.ways), dtype=np.int64)
+        classes_count = len(self.images) * (4 if self.omniglot else 1)
         for i in range(self.batch):
             seq = np.random.SeedSequence([self.seed, self.batch * index + i])
             draw_seed, aug_seed = seq.spawn(2)
@@ -134,22 +187,38 @@ class EpisodeBatches(torch.utils.data.Dataset):
             torch.default_generator.manual_seed(
                 int(aug_seed.generate_state(1, dtype="uint64")[0])
             )
-            classes = rng.choice(4 * len(self.images), WAYS, replace=False)
+            classes = rng.choice(classes_count, task.ways, replace=False)
             ids[i] = classes
             for label, identity in enumerate(classes):
-                base, quarter = divmod(int(identity), 4)
-                drawings = self.images[base, rng.permutation(20)]
-                drawings = np.rot90(drawings, quarter, axes=(-2, -1))
-                clean[i, label * SHOTS : (label + 1) * SHOTS, 0] = drawings[:SHOTS]
-                for j, pixels in enumerate(drawings[SHOTS:]):
-                    held[i, label * HELD + j, 0] = self.transform(
-                        Image.fromarray(pixels)
+                if self.omniglot:
+                    base, quarter = divmod(int(identity), 4)
+                    drawings = self.images[base, rng.permutation(20)]
+                    drawings = np.rot90(drawings, quarter, axes=(-2, -1))[:, None]
+                else:
+                    positions = rng.choice(
+                        self.images.shape[1], task.shots + task.held, replace=False
                     )
+                    drawings = self.images[identity, positions]
+                first = label * task.shots
+                clean[i, first : first + task.shots] = drawings[: task.shots]
+                for j, pixels in enumerate(drawings[task.shots : task.shots + task.held]):
+                    if self.omniglot:
+                        held[i, label * task.held + j, 0] = self.transform(
+                            Image.fromarray(pixels[0])
+                        )
+                    else:
+                        image = Image.fromarray(pixels.transpose(1, 2, 0))
+                        held[i, label * task.held + j] = np.asarray(
+                            self.transform(image)
+                        ).transpose(2, 0, 1)
         return torch.from_numpy(clean), torch.from_numpy(held), torch.from_numpy(ids)
 
 
-def loader(split, batch, start, stop, workers, seed=None):
-    dataset = EpisodeBatches(split, batch, seed=seed)
+def loader(
+    split, batch, start, stop, workers, seed=None, *, pin_memory=False,
+    task=DEFAULT_TASK,
+):
+    dataset = EpisodeBatches(split, batch, seed=seed, task=task)
     options = (
         {"multiprocessing_context": "spawn", "prefetch_factor": 2} if workers else {}
     )
@@ -158,20 +227,21 @@ def loader(split, batch, start, stop, workers, seed=None):
         batch_size=None,
         sampler=range(start, stop),
         num_workers=workers,
+        pin_memory=pin_memory,
         generator=torch.Generator().manual_seed(13477),
         **options,
     )
 
 
-def inputs(clean, held, device):
+def inputs(clean, held, device, *, task=DEFAULT_TASK):
     sx = clean.to(device).float().div_(255)
     vx = held.to(device).float().div_(255)
-    label = torch.arange(WAYS, device=device)
+    label = torch.arange(task.ways, device=device)
     return (
         sx,
-        label.repeat_interleave(SHOTS).expand(len(clean), -1),
+        label.repeat_interleave(task.shots).expand(len(clean), -1),
         vx,
-        label.repeat_interleave(HELD).expand(len(held), -1),
+        label.repeat_interleave(task.held).expand(len(held), -1),
     )
 
 

@@ -1,0 +1,130 @@
+{
+  "design": {
+    "asrr_candidates": [
+      55776,
+      83632
+    ],
+    "new_ranks": [
+      7,
+      432,
+      432,
+      432,
+      48
+    ],
+    "updates": 60000,
+    "pilot_updates": 10000,
+    "selection": "Highest valid accuracy, then lowest valid CE.",
+    "test_seed": 90672314,
+    "test_episodes": 1000,
+    "sgd_scales": [
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5
+    ],
+    "steps": 3
+  },
+  "policy": {
+    "models": [
+      {
+        "method": "maml",
+        "budget": null,
+        "valid": {
+          "sgd_scale": 1.0,
+          "accuracy": 0.9626666666666666,
+          "ci95_half_width": 0.008429383698696063,
+          "ce": 0.10177050187252462
+        }
+      },
+      {
+        "method": "msr",
+        "budget": null,
+        "valid": {
+          "sgd_scale": 1.0,
+          "accuracy": 0.9782666666666665,
+          "ci95_half_width": 0.00860478054273043,
+          "ce": 0.05862276968007791
+        }
+      },
+      {
+        "method": "asrr",
+        "budget": 55776,
+        "valid": {
+          "steps": 3,
+          "sgd_scale": 0.5,
+          "accuracy": 0.9647999999999998,
+          "ci95_half_width": 0.008934112096313488,
+          "ce": 0.12451506890356541
+        }
+      }
+    ],
+    "ts_seed": 90672314,
+    "test_episodes": 1000,
+    "steps": 3,
+    "asrr_selected_on_valid": 55776
+  },
+  "original_panel_overlaps": 0,
+  "disjoint_fives": 50,
+  "test": [
+    {
+      "method": "maml",
+      "checkpoint": 58000,
+      "sgd_scale": 1.0,
+      "coefficients": 111488,
+      "accuracy": 0.9611866666666666,
+      "ci95_half_width": 0.00239679719137457,
+      "ce": 0.11164472818520153
+    },
+    {
+      "method": "msr",
+      "checkpoint": 56000,
+      "sgd_scale": 1.0,
+      "coefficients": 111488,
+      "accuracy": 0.9778,
+      "ci95_half_width": 0.0019207870536767577,
+      "ce": 0.06582323527586413
+    },
+    {
+      "method": "asrr_55776",
+      "checkpoint": 56000,
+      "sgd_scale": 0.5,
+      "coefficients": 55776,
+      "accuracy": 0.9644266666666668,
+      "ci95_half_width": 0.0023618438542820286,
+      "ce": 0.13198424617946147
+    }
+  ],
+  "comparisons_asrr_minus_baseline": {
+    "asrr_55776": {
+      "maml": {
+        "all": {
+          "accuracy": 0.0032400000000000003,
+          "ci95_half_width": 0.0016002694335260097,
+          "ce": 0.020339518091874197,
+          "ce_ci95_half_width": 0.004923297629171523
+        },
+        "disjoint_fives": {
+          "accuracy": 0.0026666666666666666,
+          "ci95_half_width": 0.006335676759431466,
+          "ce": 0.008320810496807099,
+          "ce_ci95_half_width": 0.015063698413783374
+        }
+      },
+      "msr": {
+        "all": {
+          "accuracy": -0.013373333333333333,
+          "ci95_half_width": 0.0015940715785803465,
+          "ce": 0.06616101090842857,
+          "ce_ci95_half_width": 0.0055257339371142175
+        },
+        "disjoint_fives": {
+          "accuracy": -0.014666666666666666,
+          "ci95_half_width": 0.006934358898509171,
+          "ce": 0.05757968185469508,
+          "ce_ci95_half_width": 0.01657817627726761
+        }
+      }
+    }
+  }
+}

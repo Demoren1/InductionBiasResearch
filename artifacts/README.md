@@ -3,6 +3,8 @@
 | Проверка | Компактные данные |
 |---|---|
 | Основные таблицы статьи | [Результаты, включая Aug-miniImageNet](paper_transfer_2026-11-21/summary.json), [время получения базисов](paper_transfer_2026-11-21/basis_times.json), [описание алгоритма и протокол](../paper/theory/ASRR_UNIVERSAL_2026-11-21.md) |
+| CNN с фиксированным базисом и обучаемой метрикой | [Подбор поворота на Aug-Omniglot](omniglot_matched_conv4_2026-12-03/rotation_scale_2026-12-06/summary.json), [Aug-miniImageNet](omniglot_matched_conv4_2026-12-03/mini_rotation_scale_2026-12-06/summary.json), [архивный тест рангов](omniglot_matched_conv4_2026-12-03/asrr_rank_followup/test_summary.json) |
+| Поворот aSRR на WISDM | [Протокол](mlp_scaled_rotation_2026-12-06/wisdm/protocol.json), [результаты](mlp_scaled_rotation_2026-12-06/wisdm/results.json) |
 | Дополнительные сравнения на синтетике, Omniglot и UCI HAR | [Протокол и итоги](compact_experiments_2026-11-18/REPORT.md) |
 | Omniglot, 64 нейрона | [Общее сравнение](omniglot64_2026-11-18/results_with_lutq.json), [кластеризация aSRR](omniglot64_2026-11-18/clustering_results.json) |
 | FC100 и NinaPro | [Подбор и парные сравнения](fc100_ninapro_2026-11-18/tuning/REPORT.md) |

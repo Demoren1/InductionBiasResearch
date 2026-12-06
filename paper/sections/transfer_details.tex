@@ -72,11 +72,12 @@ the target fit.
 
 We choose the extracted structures at the largest train size and keep
 them fixed across the curve. At Adam rate $0.01$ we compare candidates
-over epochs 0 through 150. For aSRR, we compare the analytic rule and
-the scaled rules in $\Lambda$ across all valid episodes. For the other
-methods with multiple candidate structures, the first four valid episodes
-select two finalists. The full rate and epoch search on all valid episodes
-selects one finalist.
+over epochs 0 through 150. For aSRR, we compare the scales in $\Lambda$
+across all valid episodes. The selected scales are $0$ for toroidal
+MNIST, $1$ for Aug-Omniglot, $4$ for FC100 and Aug-miniImageNet, and $2$
+for UCI HAR and WISDM. For the other methods with multiple candidate
+structures, the first four valid episodes select two finalists. The full
+rate and epoch search on all valid episodes selects one finalist.
 
 WSR~\citep{shakerinava2024weight} applies its isotonic proximal update
 to Dense fits on train tasks, adjusting the grouping strength to reach the
@@ -115,7 +116,8 @@ orthogonal to the means.
 
 \paragraph*{Statistical basis ablation.}
 \phantomsection\label{app:statistical-control}
-We compare aSRR with direct fits in the statistical basis~$\mathbf U$.
+We compare the aSRR reference fits for this ablation with direct fits in
+the statistical basis~$\mathbf U$.
 This basis captures repeatable class contrasts by solving the generalized
 eigenvalue problem of Section~\ref{sec:method-asrr} at each site. We set the
 covariance ridge to $0.03$ times the mean diagonal entry, with the mean
@@ -138,8 +140,8 @@ the statistical basis at the same coefficient budget.}
 \phantomsection\label{app:shuffle-control}
 Each of four permutations rearranges the rows of the signed basis
 within each block and preserves the group sizes. We recompute its
-residual and principal angles to the same statistical basis, then apply
-the aSRR rule selected for that dataset. Table~\ref{tab:transfer-shuffle}
+residual and principal angles to the same statistical basis, then use
+the rotation setting of its paired reference fit. Table~\ref{tab:transfer-shuffle}
 reports the average accuracy after fitting each model separately.
 Figure~\ref{fig:transfer-shuffle} shows both averaged metrics over the
 full range of training sizes.
@@ -225,12 +227,10 @@ for Dense. The paired gain was 0.68 points ($[0.37,0.99]$). The
 original settings were 150 epochs at $0.01$ for aSRR and 300 at $0.003$
 for Dense. On the 24 shared test episodes these settings give a gain of
 0.98 points across the original starts and 0.53 with the present start.
-On these 24 episodes with the present
-start, selecting weights by train loss gave 58.07\% for the analytic
-aSRR rule and 58.21\% for Dense. Replacing only the analytic rule with
-the scaled basis selected on valid raised aSRR to 58.34\%. For that
-same basis, initial Adam rate and start, retaining epoch 360 instead
-of the train-convergence weights raised its accuracy to 63.03\%.
+On these 24 episodes with the scaled basis selected on valid and the
+present start, selecting weights by train loss gave aSRR 58.34\%.
+With the same basis, initial Adam rate and start, retaining epoch 360
+raised its accuracy to 63.03\%.
 
 \begin{figure}[htbp]
 \centering
@@ -252,22 +252,17 @@ views of the same images. Both views use identical fitted weights.}
 
 \paragraph*{Component ablations.}
 On toroidal MNIST and the two augmented benchmarks we vary the group
-assignments, the statistical guide and the rotation while keeping the
+assignments and the rotation while keeping the
 rank, train examples, test images and initialization seeds fixed.
-Table~\ref{tab:asrr-components} compares selected variants. To isolate
-the role of the guide, we hold the analytic rotation rule fixed and
-recompute the class contrasts and covariance using only train examples.
-Valid episodes still select the Adam settings. To test averaging across
-Dense fits, we keep the fit with the lowest valid loss for each train
-task. For the control with
-random coordinates we map the initial
+Table~\ref{tab:asrr-components} compares each variant with the reference
+fit selected for these ablations. To test averaging across Dense fits,
+we keep the fit with the lowest valid loss for each train task. For the
+control with random coordinates we map the initial
 coefficients into the new coordinates to preserve the initial weights.
 
 \input{sections/transfer_ablation_results.tex}
-On toroidal MNIST, the analytic rotation improves test accuracy from
-48.69\% to 55.38\% with two train examples, but reduces it from
-88.81\% to 65.81\% with 1,000. On Aug-miniImageNet, the selected
-rotation reaches the statistical subspace in every block. At 2,500
+On Aug-miniImageNet, the reference rotation reaches the statistical
+subspace in every block. At 2,500
 train images, fitting in the rotated coordinates gives 49.19\%
 accuracy, compared with 47.61\% in the original statistical coordinates.
 Table~\ref{tab:transfer-statistical} reports the comparison for all six

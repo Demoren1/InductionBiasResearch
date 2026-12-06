@@ -72,13 +72,44 @@ def initialize(dataset, shots, ways, method, device):
     return parameters, rates, len(channels)
 
 
+def warp_columns(matrix, channel, spatial):
+    if spatial is None:
+        return channel @ matrix
+    blocks = matrix.unflatten(-2, (len(channel), len(spatial)))
+    warped = torch.einsum("ij,st,...jtr->...isr", channel, spatial, blocks)
+    return warped.flatten(-3, -2)
+
+
 def decode_basis(parameters, prefix):
-    basis = parameters[prefix + ".basis"]
-    coords = parameters[prefix + ".codes"]
-    blocks, dimension, rank = basis.shape
-    return torch.einsum("bdr,bhr->bhd", basis, coords.reshape(blocks, -1, rank)).reshape(
-        len(coords), dimension
-    )
+    coords = parameters.get(prefix + ".codes")
+    if coords is None:
+        return parameters[prefix + ".weight"]
+    indices = parameters.get(prefix + ".basis_indices")
+    if indices is not None:
+        weights = coords.gather(1, indices) * parameters[prefix + ".basis_scales"]
+    else:
+        basis = parameters[prefix + ".basis"]
+        if basis.ndim == 4:
+            blocks, input_blocks, dimension, rank = basis.shape
+            coeffs = coords.reshape(blocks, -1, input_blocks, rank)
+            weights = torch.einsum("bidr,bhir->bhid", basis, coeffs).reshape(
+                len(coords), input_blocks * dimension
+            )
+        else:
+            blocks, dimension, rank = basis.shape
+            coeffs = coords.reshape(blocks, -1, rank)
+            weights = torch.einsum("bdr,bhr->bhd", basis, coeffs).reshape(
+                len(coords), dimension
+            )
+    input_basis = parameters.get(prefix + ".input_basis")
+    if input_basis is not None:
+        spatial_basis = parameters.get(prefix + ".spatial_basis")
+        weights = warp_columns(weights.mT, input_basis, spatial_basis).mT
+    output_basis = parameters.get(prefix + ".output_basis")
+    if output_basis is not None:
+        weights = output_basis @ weights
+    offset = parameters.get(prefix + ".weight_offset")
+    return weights if offset is None else weights + offset
 
 
 def same_pad(x, kernel, stride):
@@ -87,6 +118,20 @@ def same_pad(x, kernel, stride):
         extra = max(0, ((length - 1) // stride) * stride + kernel - length)
         pad.extend((extra // 2, extra - extra // 2))
     return F.pad(x, pad)
+
+
+def conv_activation(x, weight, bias, gamma, beta, stride, *, same_padding):
+    size = weight.shape[-1]
+    if same_padding:
+        x = same_pad(x, size, stride)
+    x = F.conv2d(
+        x, weight, bias, stride=stride, padding=0 if same_padding else size // 2
+    )
+    mean = x.mean((0, 2, 3), keepdim=True)
+    variance = (x - mean).square().mean((0, 2, 3), keepdim=True)
+    x = (x - mean) * torch.rsqrt(variance + 1e-5)
+    x = x * gamma[None, :, None, None]
+    return F.relu(x + beta[None, :, None, None])
 
 
 def features(parameters, images, layers, dataset, method, *, same_padding=False):
@@ -98,7 +143,9 @@ def features(parameters, images, layers, dataset, method, *, same_padding=False)
     for layer in range(layers):
         prefix = f"conv{layer}"
         if method == "asrr":
-            weight = decode_basis(parameters, prefix).reshape(-1, x.shape[1], 3, 3)
+            weight = decode_basis(parameters, prefix)
+            size = math.isqrt(weight.shape[1] // x.shape[1])
+            weight = weight.reshape(-1, x.shape[1], size, size)
         elif prefix + ".index" in parameters:
             index = parameters[prefix + ".index"].long()
             codes = parameters[prefix + ".codes"]
@@ -114,15 +161,11 @@ def features(parameters, images, layers, dataset, method, *, same_padding=False)
                                   parameters[prefix + ".warp_in"],
                                   parameters[prefix + ".warp_space"]).reshape_as(weight)
         stride = 2 if dataset == "omniglot" else 1
-        if same_padding:
-            x = same_pad(x, size, stride)
-        x = F.conv2d(x, weight, parameters[prefix + ".bias"], stride=stride,
-                     padding=0 if same_padding else size // 2)
-        mean = x.mean((0, 2, 3), keepdim=True)
-        variance = (x - mean).square().mean((0, 2, 3), keepdim=True)
-        x = (x - mean) * torch.rsqrt(variance + 1e-5)
-        x = x * parameters[prefix + ".gamma"][None, :, None, None]
-        x = F.relu(x + parameters[prefix + ".beta"][None, :, None, None])
+        x = conv_activation(
+            x, weight, parameters[prefix + ".bias"],
+            parameters[prefix + ".gamma"], parameters[prefix + ".beta"], stride,
+            same_padding=same_padding,
+        )
         if dataset != "omniglot" and layer < 4:
             x = F.max_pool2d(x, 2)
     x = x.mean((-2, -1)) if dataset == "omniglot" else x.flatten(1)
@@ -142,13 +185,8 @@ def forward(parameters, images, layers, dataset, method, *, same_padding=False):
     return x
 
 
-def episode_logits(parameters, rates, sx, sy, qx, layers, dataset, method, steps, ways, shots,
-                   *, same_padding=False):
-    if method == "proto":
-        support = features(parameters, sx, layers, dataset, method).reshape(ways, shots, -1).mean(1)
-        query = features(parameters, qx, layers, dataset, method)
-        return -(query[:, None] - support[None]).square().sum(-1)
-
+def adapt_episode(parameters, rates, sx, sy, layers, dataset, method, steps,
+                  *, same_padding=False):
     adapted = parameters
     for _ in range(steps):
         def support_loss(local):
@@ -159,6 +197,19 @@ def episode_logits(parameters, rates, sx, sy, qx, layers, dataset, method, steps
         gradients = torch.func.grad(support_loss)({name: adapted[name] for name in rates})
         adapted = {name: value - rates[name] * gradients[name] if name in rates else value
                    for name, value in adapted.items()}
+    return adapted
+
+
+def episode_logits(parameters, rates, sx, sy, qx, layers, dataset, method, steps, ways, shots,
+                   *, same_padding=False):
+    if method == "proto":
+        support = features(parameters, sx, layers, dataset, method).reshape(ways, shots, -1).mean(1)
+        query = features(parameters, qx, layers, dataset, method)
+        return -(query[:, None] - support[None]).square().sum(-1)
+    adapted = adapt_episode(
+        parameters, rates, sx, sy, layers, dataset, method, steps,
+        same_padding=same_padding,
+    )
     return forward(adapted, qx, layers, dataset, method, same_padding=same_padding)
 
 
@@ -181,10 +232,11 @@ def checkpoint(path, parameters, rates, step, **extra):
     temporary.replace(path)
 
 
-def run(root, dataset, ways, shots, method, seed, steps, chunk, device):
+def run(root, dataset, ways, shots, method, seed, steps, chunk, device, *, until_step=None):
     torch.set_num_threads(2)
     torch.backends.cudnn.benchmark = True
     torch.manual_seed(141100 + seed)
+    stop = steps if until_step is None else until_step
     folder = root / "image_fits" / f"{dataset}_{ways}way_{shots}shot" / f"{method}_s{seed}"
     if (folder / "complete.json").exists():
         return
@@ -211,6 +263,8 @@ def run(root, dataset, ways, shots, method, seed, steps, chunk, device):
         torch.set_rng_state(state["cpu_rng"].cpu())
         torch.cuda.set_rng_state(state["cuda_rng"].cpu(), device)
         start, best = state["step"], state["best"]
+    if start >= stop:
+        return
     training = Episodes(root / "images" / dataset, "train", ways, shots, device, 421100 + seed)
     if start:
         training.generator.set_state(state["episode_rng"].cpu())
@@ -243,7 +297,7 @@ def run(root, dataset, ways, shots, method, seed, steps, chunk, device):
     batched_loss = torch.vmap(query_loss, in_dims=(None, None, 0, 0, 0, 0))
     started = time.perf_counter()
     log = (folder / "history.jsonl").open("a")
-    for step in range(start, steps):
+    for step in range(start, stop):
         optimizer.zero_grad()
         episode = training.next(batch)
         objective = 0.0
@@ -264,17 +318,18 @@ def run(root, dataset, ways, shots, method, seed, steps, chunk, device):
             log.flush()
             print(json.dumps(record), flush=True)
             save_json(folder / "progress.json", record)
-        if (step + 1) % 2000 == 0 or step + 1 == steps:
+        if (step + 1) % 2000 == 0 or step + 1 == stop:
             selection = Episodes(root / "images" / dataset, "val", ways, shots, device, 723311)
             metrics = validation(parameters, rates, selection, layers, dataset, method, ways, shots)
             del selection
-            improved = metrics["accuracy"] > best
+            official = (step + 1) % 2000 == 0 or step + 1 == steps
+            improved = official and metrics["accuracy"] > best
             if improved:
                 best = metrics["accuracy"]
                 checkpoint(folder / "best.pt", parameters, rates, step + 1, validation=metrics)
             save_json(folder / "validation.json", {"step": step + 1, "metrics": metrics,
                                                    "best_accuracy": best, "improved": improved})
-        if (step + 1) % 100 == 0 or step + 1 == steps:
+        if (step + 1) % 100 == 0 or step + 1 == stop:
             checkpoint(
                 folder / "latest.pt", parameters, rates, step + 1,
                 optimizer=optimizer.state_dict(), best=best,
@@ -283,6 +338,14 @@ def run(root, dataset, ways, shots, method, seed, steps, chunk, device):
                 episode_rng=training.generator.get_state(),
             )
     log.close()
+    if stop < steps:
+        save_json(folder / "paused.json", {
+            "status": "paused",
+            "last_step": stop,
+            "outer_steps": steps,
+            "seconds_this_invocation": time.perf_counter() - started,
+        })
+        return
     save_json(folder / "complete.json", {"status": "complete", "outer_steps": steps,
                                         "best_validation_accuracy": best, "test_targets_read": False,
                                         "seconds_this_invocation": time.perf_counter() - started})
@@ -297,11 +360,14 @@ def main():
     parser.add_argument("--method", choices=("maml", "msr", "anil", "proto", "big", "d8"), default="msr")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--steps", type=int, default=60000)
+    parser.add_argument("--until-step", type=int, help="Pause and checkpoint at this step.")
     parser.add_argument("--chunk", type=int, default=4)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
+    if args.until_step is not None and not 1 <= args.until_step <= args.steps:
+        parser.error("--until-step must be between 1 and --steps")
     run(args.root.resolve(), args.dataset, args.ways, args.shots, args.method, args.seed,
-        args.steps, args.chunk, torch.device(args.device))
+        args.steps, args.chunk, torch.device(args.device), until_step=args.until_step)
 
 
 if __name__ == "__main__":
