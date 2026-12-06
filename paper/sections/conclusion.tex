@@ -14,9 +14,8 @@ For blocks satisfying
 Proposition~\ref{prop:theory-asrr-ties}, the rotated aSRR span converges
 to the within-neuron SRR span as the weight-profile error on train tasks tends to zero.
 
-At five shots on Aug-Omniglot, most of the gain over Dense SVD comes
-from transformed test images. Local permutations retain most of that
-gain, while on toroidal MNIST the inferred groups outperform local
-permutations at the largest train size. On Aug-miniImageNet with
-2,500 train images, aSRR improves on MSR-FC in both test accuracy and
-cross-entropy when each method chooses its training epoch on valid.
+On toroidal MNIST, the inferred groups improve on local permutations
+at the largest train size. On Aug-miniImageNet with 25 train images,
+aSRR with a learned metric improves on plain aSRR and MSR-FC.
+Plain aSRR reaches higher accuracy than both meta-learned methods at
+the largest train sizes on toroidal MNIST, Aug-Omniglot and UCI HAR.

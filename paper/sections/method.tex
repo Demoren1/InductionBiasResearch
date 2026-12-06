@@ -464,3 +464,63 @@ $F(\gamma_k\widehat{\mathbf t}_k)$ and the refit setting $\widehat\eta$
 attaining the maximum at that rotation, using $\eta_0$ at zero.
 Each new task fits its own parameters on its training sample with this
 fixed basis and refit setting.
+
+\begin{samepage}
+\subsection{Learning an adaptation metric}
+\label{sec:method-metric}
+
+In aSRR with a learned metric, a shared linear map
+$\mathbf T\in\mathbb R^{P\times P}$ acts on the $P$ weight coordinates of
+each adapted layer. Let $\mathbf B\in\mathbb R^{P\times m}$ be its basis from
+Algorithm~\ref{alg:asrr}, $\mathbf v_0\in\mathbb R^P$ its shared weight
+vector before applying the map, and $\Delta\mathbf c_\tau\in\mathbb R^m$
+its task-specific coefficient correction. Each episode begins with a
+zero correction. The layer weights are
+\begin{equation}
+    \mathbf w_\tau=\mathbf T(\mathbf v_0+\mathbf B\Delta\mathbf c_\tau).
+    \label{eq:asrr-metric-weights}
+\end{equation}
+\end{samepage}
+
+The MLP first layer uses $\mathbf v_0=\mathbf B\mathbf c_0$ and learns
+the initial coefficients $\mathbf c_0$ across train tasks. Its weights
+therefore stay in the span of $\mathbf T\mathbf B$. For CNNs we learn
+$\mathbf v_0$ directly as a dense weight vector, giving the affine
+space $\mathbf T\mathbf v_0+\operatorname{span}(\mathbf T\mathbf B)$
+for the adapted weights.
+
+We factor $\mathbf T$ along the axes of the weight tensor and initialize
+the factors to identities. For a matrix $\mathbf W$ with inputs along
+rows and outputs along columns, the map takes $\mathbf W$ to
+$\mathbf T_{\mathrm{in}}\mathbf W\mathbf T_{\mathrm{out}}^{\mathsf T}$.
+In locally connected layers, each site shares one pair of factors
+across its blocks. Convolutional weights use separate factors for the
+output channels, input channels and flattened spatial kernel. In
+vectorized coordinates, each of these maps is a Kronecker product of
+its factors.
+
+Let $\mathbf g_\tau$ be the gradient of the support loss with respect
+to $\mathbf w_\tau$. The chain rule in~\eqref{eq:asrr-metric-weights}
+gives the coefficient gradient $\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}
+\mathbf g_\tau$. An SGD step of size $\alpha$ in the coefficients
+therefore changes the weights by
+\begin{equation}
+    \Delta\mathbf w_\tau=-\alpha\mathbf K\mathbf g_\tau,
+    \qquad \mathbf K=\mathbf T\mathbf B\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}.
+    \label{eq:asrr-metric-step}
+\end{equation}
+The metric $\mathbf K$ is a positive semidefinite preconditioner of
+rank at most $m$. Its eigenvalues scale the gradient along its
+eigendirections. With $\mathbf T=\mathbf I$ and orthonormal columns of
+$\mathbf B$, it reduces to the projector onto the aSRR span.
+
+The outer objective is the mean query cross-entropy on train episodes
+after one SGD step on the support set. We differentiate through this
+step~\citep{finn2017model} to learn the factors, the shared initialization
+of the adaptable parameters and their step sizes. The recovered basis
+$\mathbf B$ stays fixed during this optimization.
+
+On a new task, we reuse the learned start and keep the basis and maps
+fixed. We fit the coefficient correction and the remaining task
+parameters on the support examples. Section~\ref{sec:experiments}
+specifies the refit procedure for each benchmark.

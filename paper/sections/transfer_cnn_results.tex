@@ -1,15 +1,24 @@
-We next apply aSRR to the first layer of an MLP that receives learned
-image features. We train a CNN on clean images of 810 Omniglot characters
-or 48 miniImageNet classes, freeze it, and use its 288 output features as
-the inputs to a 64-neuron MLP. We learn the first-layer basis on separate
-train classes (218 on Omniglot and 16 on miniImageNet). Each new task fits
-2,048 first-layer coefficients, the biases, and the output weights.
+We apply aSRR to the CNN architectures used for the corresponding
+augmented benchmarks of \citet{zhou2021meta}. We extract signed, rotated
+bases from ordinary CNNs fitted on train tasks. Each basis is shared by
+four output filters within a convolution. The classifier also uses a
+shared basis. We reuse the Omniglot bases across episode layouts and
+build separate bases for the two miniImageNet architectures. The wider
+miniImageNet layers use separate bases for blocks of 16 input channels.
+Each basis bank uses 144 train tasks with five clean support images per
+class and four initialized fits per task. The bases are frozen during
+meta-training.
 
-Table~\ref{tab:cnn-benchmarks} gives benchmark accuracies on transformed
-test images after fitting on one or five clean train images per class.
-For aSRR we choose the rotation rule on valid and select the Adam rate
-and epoch separately at each train size. MSR also learns sharing patterns
-in the convolutional filters~\citep{zhou2021meta}.
+For aSRR (Alg.~\ref{alg:asrr}), the outer loss on transformed queries
+learns the initial coefficients and SGD rates through one adaptation step
+on clean support images. The learned-metric variant uses the same
+support and query views and learns a dense initialization for the adapted
+layers as described in Section~\ref{sec:method-metric}.
+
+We train for 60,000 outer updates and select checkpoints on validation
+episodes. At test time we adapt for three SGD steps on one or five clean
+images per class. Table~\ref{tab:cnn-benchmarks} gives accuracy on the
+transformed queries. The baseline results are from \citet{zhou2021meta}.
 
 \begin{table}[htbp]
 \centering\small
@@ -28,12 +37,13 @@ in each column.}
 Method & 1-shot & 5-shot & 1-shot & 5-shot & 1-shot & 5-shot \\
 \midrule
 MAML~\citep{finn2017model,zhou2021meta} & $87.3\pm0.5$ & $93.6\pm0.3$ & $67.0\pm0.4$ & $79.9\pm0.3$ & $42.5\pm1.1$ & $61.5\pm1.0$ \\
-MAML (Big)~\citep{zhou2021meta} & $89.3\pm0.4$ & $94.8\pm0.3$ & $69.6\pm0.4$ & $83.2\pm0.3$ & $37.2\pm1.1$ & $\underline{63.2}\pm1.0$ \\
+MAML (Big)~\citep{zhou2021meta} & $89.3\pm0.4$ & $94.8\pm0.3$ & $69.6\pm0.4$ & $83.2\pm0.3$ & $37.2\pm1.1$ & $63.2\pm1.0$ \\
 ANIL~\citep{raghu2020rapid,zhou2021meta} & $86.4\pm0.5$ & $93.2\pm0.3$ & $67.5\pm3.5$ & $79.8\pm0.3$ & $43.0\pm1.1$ & $62.3\pm1.0$ \\
-ProtoNets~\citep{snell2017prototypical,zhou2021meta} & $92.9\pm0.4$ & $\underline{97.4}\pm0.2$ & $\mathbf{85.1}\pm0.3$ & $\mathbf{94.3}\pm0.2$ & $34.6\pm0.5$ & $54.5\pm0.6$ \\
-MAML + D8~\citep{zhou2021meta} & $\underline{94.6}\pm0.4$ & $96.4\pm0.3$ & $82.6\pm0.3$ & $85.1\pm0.3$ & $\underline{44.9}\pm1.2$ & $56.8\pm1.1$ \\
-MSR~\citep{zhou2021meta} & $\mathbf{95.3}\pm0.3$ & $\mathbf{97.7}\pm0.2$ & $\underline{84.3}\pm0.2$ & $\underline{92.6}\pm0.2$ & $\mathbf{45.5}\pm1.1$ & $\mathbf{65.2}\pm1.0$ \\
-aSRR (Alg.~\ref{alg:asrr}) & --- & --- & --- & --- & --- & --- \\
+ProtoNets~\citep{snell2017prototypical,zhou2021meta} & $92.9\pm0.4$ & $97.4\pm0.2$ & $\mathbf{85.1}\pm0.3$ & $\mathbf{94.3}\pm0.2$ & $34.6\pm0.5$ & $54.5\pm0.6$ \\
+MAML + D8~\citep{zhou2021meta} & $94.6\pm0.4$ & $96.4\pm0.3$ & $82.6\pm0.3$ & $85.1\pm0.3$ & $44.9\pm1.2$ & $56.8\pm1.1$ \\
+MSR~\citep{zhou2021meta} & $\mathbf{95.3}\pm0.3$ & $\underline{97.7}\pm0.2$ & $\underline{84.3}\pm0.2$ & $\underline{92.6}\pm0.2$ & $\underline{45.5}\pm1.1$ & $\underline{65.2}\pm1.0$ \\
+aSRR (Alg.~\ref{alg:asrr}) & $93.3\pm0.4$ & $96.4\pm0.3$ & $81.8\pm0.3$ & $91.5\pm0.2$ & $41.6\pm0.6$ & $62.1\pm0.5$ \\
+aSRR + metric & $\underline{95.0}\pm0.3$ & $\mathbf{97.8}\pm0.2$ & $79.8\pm0.3$ & $88.3\pm0.2$ & $\mathbf{47.9}\pm0.6$ & $\mathbf{66.8}\pm0.5$ \\
 \bottomrule
 \end{tabular*}
 \end{table}

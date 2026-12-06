@@ -18,83 +18,58 @@ clean and a transformed view with equal weight.
 \paragraph*{Comparison.}
 Dense fits every permitted weight independently. The constrained methods
 share a common first-layer coefficient budget within each dataset.
-WSR~\citep{shakerinava2024weight}, LUT-Q~\citep{cardinaux2018iteratively}
-and Yeh (hard)~\citep{yeh2022equivariance} transfer discrete assignments.
-Yeh (soft) and MSR-FC~\citep{zhou2021meta} transfer learned bases.
+WSR~\citep{shakerinava2024weight} and LUT-Q~\citep{cardinaux2018iteratively}
+transfer discrete assignments. For learned parameter sharing~\citep{yeh2022equivariance},
+the hard variant transfers discrete assignments and the soft variant
+transfers a continuous basis. MSR-FC~\citep{zhou2021meta} meta-learns
+the first-layer factors and their initial coefficients.
 Inspired by BOLT~\citep{park2026bolt}, our Dense SVD control transfers
 the leading singular directions of each neuron's fitted weights across train tasks.
-The statistical basis transfers directions of
-repeatable class contrasts on those tasks. As a control, we permute
-the signed groups locally and apply the rotation rule selected for
-aSRR. We average this control over four permutations.
+For aSRR with a learned metric, the first layer uses the parameterization
+of Section~\ref{sec:method-metric} with a learned initial coefficient
+vector. Both meta-learned methods also transfer initial biases and
+classifier weights.
+Appendix~\ref{app:statistical-control} reports the statistical-basis
+and local-permutation ablations.
 
 \paragraph*{Selection and evaluation.}
-We choose each method's structure on valid episodes at the largest
-train size and keep it fixed across sizes. For each method and train
-size, valid accuracy selects one Adam rate and epoch for all test
-episodes. Lower valid cross-entropy breaks
-accuracy ties. On each test episode we start from the same seed across
-methods and sizes, fit on its train set, and score the weights from the
-selected epoch on its test set. Appendix~\ref{app:transfer-details}
+We select the extracted structures on valid episodes at the largest
+train size and reuse them across sizes. For each method and train size,
+valid accuracy selects one Adam rate and epoch for all test episodes
+and selects the outer learning rate for the meta-learned methods.
+Lower valid cross-entropy breaks accuracy ties. Each test episode fits
+the adaptable coefficients, biases and classifier on its train examples
+and scores the selected epoch. Appendix~\ref{app:transfer-details}
 gives the candidate epochs, train convergence criterion and episode counts.
 
+\input{sections/transfer_benchmark_header.tex}
 \input{sections/transfer_classification_results.tex}
 
-\paragraph*{What transfers.}
-Dense SVD tests whether aSRR improves on a weight basis of the same
-rank. The local-permutation control preserves group sizes and the
-rotation rule while changing which input positions share a coefficient.
-
-On five-shot Aug-Omniglot, aSRR reaches 67.47\% accuracy, compared with
-61.50\% for Dense SVD and 66.80\% for local permutations. The gain
-over Dense SVD is 10.56 percentage points on transformed test images
-and 1.38 on clean images. Across 27 disjoint sets of five characters,
-the paired gain is 3.56 points (95\% interval $[1.04,5.78]$).
-The corresponding gain over local permutations is 0.20 points
-($[-1.11,1.44]$). The transferred basis helps on transformed
-characters, while these episodes give little evidence for a benefit
-from the particular group assignments.
-
-On Aug-miniImageNet with 2,500 train images, aSRR reaches 49.19\%
-accuracy and cross-entropy 1.255, compared with 47.22\% and 1.295 for
-MSR-FC. Across the 24 paired test episodes, the accuracy difference
-is $+1.97$ points ($[0.67,3.22]$) and the cross-entropy difference is
-$-0.039$ nats ($[-0.064,-0.015]$). Valid selected epoch 900 at Adam
-rate $0.001$ for aSRR and epoch 405 at the same rate for MSR-FC. The
-local permutations reach 49.44\% accuracy and cross-entropy 1.251.
-On FC100 the gain over Dense is 2.22 points at 25 train images
-($[1.07,3.42]$) and 0.40 points at 2,500 ($[-0.15,0.93]$).
-Cross-entropy for aSRR is higher at 25 images (2.011 versus 1.786)
-and lower at 2,500 (0.937 versus 0.969). Local permutations reach
-63.29\% accuracy at 2,500 images, compared with 63.03\% for aSRR.
-At 2,500 images the earlier 64-episode comparison with two starts
-estimated a gain of 0.68 points ($[0.37,0.99]$).
-
-On toroidal MNIST at 1,000 train examples, valid selects the unrotated
-signed basis. It reaches 88.81\% accuracy against 76.05\% for local
-permutations, a paired difference of 12.77 points ($[9.02,16.36]$
-across ten digit pairs). Dense SVD reaches 88.00\% on the same pairs.
-At the largest train sizes on the activity datasets, aSRR and local
-permutations reach 98.33\% and 98.47\% on UCI HAR, and 66.60\% and
-66.94\% on WISDM. Both bases exceed Dense SVD on these panels.
+\paragraph*{Test results.}
+With 25 clean train images on Aug-miniImageNet, aSRR + metric reaches
+36.39\% test accuracy. Over the 24 paired test episodes, the gain is
+2.75 percentage points over aSRR (95\% interval $[1.64,3.81]$)
+and 1.92 points over MSR-FC ($[0.33,3.64]$). At 2,500 train images,
+the paired accuracy intervals for these methods all include zero,
+and aSRR has the lowest cross-entropy of the three (1.168 nats).
+On toroidal MNIST with 1,000 train images, aSRR reaches 87.94\%,
+compared with 70.06\% for aSRR + metric and 70.19\% for MSR-FC.
+Plain aSRR also has higher accuracy than the two meta-learned methods
+at the largest train sizes on Aug-Omniglot and UCI HAR. Both meta-learned
+methods improve accuracy over aSRR with 18 train examples on WISDM.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.98\linewidth]{support_benchmarks_1.pdf}\\[2pt]
-\includegraphics[width=.98\linewidth]{support_benchmarks_2.pdf}
+\includegraphics[width=\linewidth]{support_benchmarks.pdf}
 \caption{Test accuracy and cross-entropy against the number of train
-examples per episode. The grid below each pair of curves gives the epoch
-selected on valid for that method and size. When some fits converge
-earlier, the smaller number gives the earliest epoch used. A range
-means that every fit converged before the selected epoch. We compare
-every epoch through 150, every fifth through 600 and every 25th thereafter.
-The two augmented benchmarks average paired clean and transformed test
-images. Figure~\ref{fig:support-views} separates the two views.}
+examples per episode. The two augmented benchmarks average paired clean
+and transformed test images. Figure~\ref{fig:support-views} separates
+the two views.}
 \label{fig:support-curves}
 \end{figure}
 \FloatBarrier
 
-\subsection{Transfer to frozen CNN features}
+\subsection{Episodic meta-learning with CNNs}
 \label{sec:transfer-cnn}
 \input{sections/transfer_cnn_results}
 \FloatBarrier

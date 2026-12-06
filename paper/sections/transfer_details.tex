@@ -63,55 +63,102 @@ We estimate the channel means and scales on the train participants.
 \paragraph*{Transferred parameters.}
 \label{app:asrr-train-signals}
 Every model uses a one-hidden-layer ReLU classifier. Sharing applies to
-the first-layer weights. Each episode fits these weights or their coefficients, the
-hidden biases and the output layer from a fresh start. On Aug-Omniglot,
-FC100 and Aug-miniImageNet we reuse the candidate banks built from the
-train tasks in the preceding study. On toroidal MNIST, UCI HAR and
-WISDM we construct the banks from four Dense starts per train task.
+the first-layer weights. Each episode fits these weights or their
+coefficients, the hidden biases and the output layer. Plain aSRR uses
+fresh coefficients, hidden biases and output parameters. For aSRR with
+a learned metric and MSR-FC, these parameters start from their
+meta-learned values. The bases and learned maps remain fixed during
+the target fit.
 
-We choose one structure per method at the largest train size and keep
-it fixed across the curve. At Adam rate $0.01$ we compare candidates
-over epochs 0 through 150. For aSRR, all valid episodes select the best
-scaled rule in $\Lambda$. For the other methods with multiple
-candidates, the first four valid episodes select two finalists. On all
-valid episodes we then compare the scaled and analytic rules for aSRR,
-or the two finalists for each other method, using the full rate and
-epoch search described below.
+We choose the extracted structures at the largest train size and keep
+them fixed across the curve. At Adam rate $0.01$ we compare candidates
+over epochs 0 through 150. For aSRR, we compare the analytic rule and
+the scaled rules in $\Lambda$ across all valid episodes. For the other
+methods with multiple candidate structures, the first four valid episodes
+select two finalists. The full rate and epoch search on all valid episodes
+selects one finalist.
 
 WSR~\citep{shakerinava2024weight} applies its isotonic proximal update
 to Dense fits on train tasks, adjusting the grouping strength to reach the
 code budget. LUT-Q~\citep{cardinaux2018iteratively} learns a dictionary
 using quantized forward passes and straight-through gradients. Both
 methods transfer hard assignments and fit fresh code values on each new task.
-Yeh's method~\citep{yeh2022equivariance} differentiates the valid loss on train tasks through three inner updates. The hard variant decodes assignments
-with every code occupied. The soft variant transfers an orthonormal basis
-of their span. MSR-FC~\citep{zhou2021meta} learns input and output factors
-by differentiating through a refit on a train task. At transfer we orthonormalize
-the input factors and absorb the invertible output factors into the new
-coefficients.
+Learned parameter sharing~\citep{yeh2022equivariance} differentiates
+the valid loss on train tasks through three inner updates. The hard
+variant decodes assignments with every code occupied. The soft variant
+transfers an orthonormal basis of their span.
+MSR-FC~\citep{zhou2021meta} learns rectangular input
+factors within each block and a square output factor at each site.
+The meta-learned aSRR variant keeps the extracted basis and learns
+square input and output factors at each site.
 
-For the rebuilt banks, WSR and LUT-Q each compare learning rates on the train tasks
-$0.001$ and $0.003$. At each rate the candidate is the dictionary with
-lowest valid loss among the four train tasks with the
-lowest Dense valid losses. Yeh compares rates $0.003$ and $0.012$,
-and MSR-FC compares $0.001$ and $0.003$. Both optimize the mean valid loss after inner updates on sampled
-train tasks. We retain the best running mean over 20 sampled losses and stop
-after 400 outer updates without an improvement of $0.005$ nats.
+For the rebuilt banks, WSR and LUT-Q each compare learning rates
+$0.001$ and $0.003$ on the train tasks. At each rate the candidate is the
+dictionary with lowest valid loss among the four train tasks with the
+lowest Dense valid losses. For learned parameter sharing, we compare
+rates $0.003$ and $0.012$. We retain the best running mean over 20
+sampled losses and stop the outer fit after 400 updates without an
+improvement of $0.005$ nats.
+
+For aSRR with a learned metric and MSR-FC, each candidate uses 4,000
+outer Adam updates of 16 sampled train episodes at rate $0.001$ or
+$0.0001$. The objective is query cross-entropy after one gradient step
+on the support. The outer updates also learn inner step sizes and the
+initial coefficients, hidden biases and classifier. Valid episodes
+select the outer rate jointly with the target Adam rate and epoch.
 
 \phantomsection\label{app:spectral-controls}
 Dense SVD takes the leading left singular vectors of each neuron's
 normalized and aligned Dense task means. If their rank is too low, it
 fills the remaining directions from the within-task residuals projected
-orthogonal to the means. The statistical control solves the generalized
+orthogonal to the means.
+
+\paragraph*{Statistical basis ablation.}
+\phantomsection\label{app:statistical-control}
+We compare aSRR with direct fits in the statistical basis~$\mathbf U$.
+This basis captures repeatable class contrasts by solving the generalized
 eigenvalue problem of Section~\ref{sec:method-asrr} at each site. We set the
-covariance ridge to $0.03$ times its mean diagonal entry, floored at
-$10^{-8}$ before scaling.
+covariance ridge to $0.03$ times the mean diagonal entry, with the mean
+floored at $10^{-8}$. Both methods use the same coefficient budget and
+evaluation episodes. Valid episodes select the Adam rate and epoch for
+each method. Table~\ref{tab:transfer-statistical} reports the endpoint
+accuracies. Figure~\ref{fig:transfer-statistical} shows the full curves.
+
+\begin{figure}[!htbp]
+\centering
+\input{sections/transfer_statistical_results.tex}
+\par\medskip
+\includegraphics[width=\linewidth]{support_statistical_control.pdf}
+\caption{Test accuracy and cross-entropy for aSRR and direct fits in
+the statistical basis at the same coefficient budget.}
+\label{fig:transfer-statistical}
+\end{figure}
+
+\paragraph*{Local permutation control.}
 \phantomsection\label{app:shuffle-control}
-For the shuffled control, each of four permutations rearranges the
-rows of the signed basis within each block. We recompute its residual
-and principal angles to the same statistical basis, then apply the aSRR
-rule selected for that dataset. We average the four accuracies and the
-four cross-entropies after fitting each model separately.
+Each of four permutations rearranges the rows of the signed basis
+within each block and preserves the group sizes. We recompute its
+residual and principal angles to the same statistical basis, then apply
+the aSRR rule selected for that dataset. Table~\ref{tab:transfer-shuffle}
+reports the average accuracy after fitting each model separately.
+Figure~\ref{fig:transfer-shuffle} shows both averaged metrics over the
+full range of training sizes.
+
+At 1,000 training examples on toroidal MNIST, aSRR gains 12.77
+percentage points over shuffled groups (paired 95\% interval
+$[9.02,16.36]$ across ten digit pairs). At five shots on Aug-Omniglot,
+the gain across the 27 disjoint character quintets is 0.20 points
+($[-1.11,1.44]$).
+
+\begin{figure}[!htbp]
+\centering
+\input{sections/transfer_shuffle_results.tex}
+\par\medskip
+\includegraphics[width=\linewidth]{support_shuffle_control.pdf}
+\caption{Test accuracy and cross-entropy for aSRR and the local
+permutation control. Each shuffled curve averages four permutations.}
+\label{fig:transfer-shuffle}
+\end{figure}
 
 \paragraph*{Pooling valid images within train tasks.}
 \label{app:pooled-valid-images}
@@ -135,11 +182,11 @@ resample 62 disjoint groups of five characters on Aug-Omniglot and
 
 \paragraph*{Optimization and aggregation.}
 At each train size we compare initial full-batch Adam rates $0.001$, $0.003$,
-$0.01$ and $0.03$ on the same valid episodes. We use one initialization
-per episode across sizes, rates and methods. Epoch zero denotes this
+$0.01$ and $0.03$ on valid episodes. We use one initialization per
+method and episode across the target rate search. Epoch zero denotes this
 initialization and each full-batch update advances the epoch by one.
 We score every epoch from 0 through 150, every fifth epoch through 600,
-and every 25th thereafter until all fits converge. We select the rate
+and every 25th thereafter until the fits stop. We select the rate
 and epoch with the most correct valid predictions. Ties are resolved by
 lower valid cross-entropy, then earlier epoch and smaller rate. On the
 augmented datasets the two views contribute equally.
@@ -150,15 +197,15 @@ below $0.002$ nats. The first plateau reduces the rate by a factor of
 $0.3$. If a fit converges before the selected epoch, its weights stay
 fixed thereafter. For each test episode we retain the weights at the
 valid-selected epoch and complete the train convergence check. Only
-the retained weights are scored on test. We use single precision on
-Apple MPS and CPU.
+the retained weights are scored on test. The fits use single precision,
+with a 6,000-epoch ceiling for aSRR, aSRR with a learned metric and MSR-FC.
 
 We average test metrics per episode, then over digit pairs on
 MNIST and participants on the sensor datasets. On the three five-way
 image datasets the average is over sampled episodes conditional on
 the held-out class pool. We use 10,000 paired bootstrap resamples of
-these units for percentile 95\% intervals, retaining the same draws
-across methods and train sizes. As a sensitivity
+these units for paired percentile 95\% intervals, applying each draw to
+both methods in the comparison. As a sensitivity
 check on Aug-Omniglot, we also retain episodes in their registered
 order whenever all five characters are new to the retained set.
 This gives 27 disjoint character quintets for a second paired comparison.
@@ -169,9 +216,8 @@ loss. Holding the Aug-miniImageNet basis, initialization and Adam rate
 fixed, the same 24 test episodes at 2,500 train images gave 49.31\%
 accuracy and cross-entropy 1.254 after 300 epochs. At train convergence
 these became 44.92\% and 5.792. This diagnostic motivated selecting the
-reporting epoch on valid. Figure~\ref{fig:valid-epochs} shows the
-selection at the largest train size. The six curves reuse the test
-episodes from the earlier run.
+reporting epoch on valid. Figure~\ref{fig:valid-epochs} illustrates the
+selection at the largest train size.
 
 On FC100 with 2,500 train images, a previous valid-selected comparison
 over 64 test episodes and two starts gave 62.84\% for aSRR and 62.15\%
@@ -198,11 +244,9 @@ breaking ties. Each curve averages the clean and transformed views.}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.94\linewidth]{support_augmented_views.pdf}
+\includegraphics[width=\linewidth]{support_augmented_views.pdf}
 \caption{Test accuracy and cross-entropy on the clean and transformed
-views of the same images. Both views use identical fitted weights.
-The grid gives the epoch selected on valid at each train size.
-Early convergence is indicated as in Figure~\ref{fig:support-curves}.}
+views of the same images. Both views use identical fitted weights.}
 \label{fig:support-views}
 \end{figure}
 
@@ -226,6 +270,8 @@ On toroidal MNIST, the analytic rotation improves test accuracy from
 rotation reaches the statistical subspace in every block. At 2,500
 train images, fitting in the rotated coordinates gives 49.19\%
 accuracy, compared with 47.61\% in the original statistical coordinates.
+Table~\ref{tab:transfer-statistical} reports the comparison for all six
+benchmarks.
 Using only the best Dense fit per train task raises accuracy at the
 largest size by 2.00 points on toroidal MNIST and 1.39 points on
 Aug-miniImageNet, and gives the same mean accuracy on Aug-Omniglot.

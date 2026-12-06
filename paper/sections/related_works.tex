@@ -9,13 +9,13 @@ encoded invariance, whereas here the relevant connections and equality
 groups are not supplied to the learner.
 
 The closest structural competitors parameterize weights as a shared
-linear map applied to task-specific coefficients. Yeh
-et al.~\cite{yeh2022equivariance} learn an assignment matrix using a
-differentiable relaxation and an implicit hypergradient. MSR
+linear map applied to task-specific coefficients. Learned parameter
+sharing (LPS)~\citep[Alg.~1]{yeh2022equivariance} learns an assignment matrix
+using a differentiable relaxation and an implicit hypergradient. MSR
 \cite{zhou2021meta} meta-learns a continuous reparameterization,
 together with numerical initialization and adaptation rates.
 We adapt both methods to the same first-layer transfer protocol and
-fit fresh numerical coefficients on each new task.
+fit numerical coefficients on each new task.
 
 Weight tying and quantization also learn equality groups.
 Soft weight tying~\cite{nowlan1991adaptive}, trained quantization
