@@ -26,7 +26,10 @@ START_PARAMETERS = ("weight", "bias", "head", "head_bias")
 class GraphAdam:
     """Replay the same compiled training step on copied GPU batches."""
 
-    def __init__(self, parameters, objective, batch, lr, *, optimizer_state=None):
+    def __init__(
+        self, parameters, objective, batch, lr, *, optimizer_state=None,
+        project=None,
+    ):
         self.optimizer = torch.optim.Adam(
             parameters, lr=lr, fused=True, capturable=True,
         )
@@ -60,6 +63,9 @@ class GraphAdam:
         with torch.cuda.graph(self.graph, stream=stream):
             self.loss = backward()
             self.optimizer.step()
+            if project is not None:
+                with torch.no_grad():
+                    project()
 
     def __call__(self, batch):
         for target, value in zip(self.static, batch, strict=True):

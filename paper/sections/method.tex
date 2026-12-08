@@ -334,21 +334,26 @@ Along a given direction, the product of the projected train and
 valid offsets is positive when the class lies on the same side of
 the mean in both samples. The outer product of the two offset vectors
 gives this score for every direction. We average these matrices over
-tasks and classes, symmetrize the result and divide by its Frobenius norm. To
-measure variation within classes, let $\Gamma_{b,s}$ be the covariance
-of the block inputs from sample $s$ across tasks, after subtracting
-each example's class mean within its task. With regularization
-$\varepsilon_b>0$, we obtain
+tasks and classes, symmetrize with
+$\operatorname{sym}(M)=\tfrac12(M+M^{\mathsf T})$, and divide by the
+Frobenius norm of the result.
+
+To measure within-class variation, we subtract each example's class
+mean within its task and sample. Let $\Gamma_{b,s}$ be the covariance
+of these block residuals from sample $s$ across tasks. We average over
+the uniform distribution on the two samples so that the covariance,
+like the symmetrized signal, is invariant to exchanging them. With
+regularization $\varepsilon_b>0$, we obtain
 \begin{equation}
     \begin{aligned}
         \widetilde{\mathbf Q}_b
             &=\operatorname{sym}\mathbb E_{\tau,c}\!\left[
                 \boldsymbol\mu_{\tau c}^{(\mathrm{train})}
                 \bigl(\boldsymbol\mu_{\tau c}^{(\mathrm{valid})}\bigr)^{\mathsf T}\right],
-        \qquad \operatorname{sym}(M)=\tfrac12(M+M^{\mathsf T}),\\
-        \mathbf Q_b&=\frac{\widetilde{\mathbf Q}_b}
-                          {\lVert\widetilde{\mathbf Q}_b\rVert_F},
-        \qquad \Sigma_b=\tfrac12
+        \qquad \mathbf Q_b=\frac{\widetilde{\mathbf Q}_b}
+                                 {\lVert\widetilde{\mathbf Q}_b\rVert_F},\\
+        \Sigma_b&=\mathbb E_s[\Gamma_{b,s}]+\varepsilon_b\mathbf I_{d_b}
+            =\tfrac12
             (\Gamma_{b,\mathrm{train}}+\Gamma_{b,\mathrm{valid}})
             +\varepsilon_b\mathbf I_{d_b}.
     \end{aligned}
@@ -387,27 +392,27 @@ of the matrix of inner products,
     \end{aligned}
 \]
 The off-diagonal inner products vanish, so the projection of
-$\mathbf y_j$ onto the signed span is $\cos\theta_j\,\mathbf x_j$.
+$\mathbf y_j$ onto the signed span is $\mathbf x_j\cos\theta_j$.
 For $\theta_j>0$, its remaining component has length $\sin\theta_j$
-and unit direction $\mathbf q_j$.
+and unit direction $\mathbf q_j$. For $\theta_j=0$, we set $\mathbf q_j=\mathbf 0$.
 
 The block residual $e_b$ determines how far we rotate each $\mathbf x_j$
-toward $\mathbf y_j$. We use the same fraction of every principal angle
-in a block, with a scale $\lambda\in\Lambda$ shared across blocks. The
-fraction grows with the residual and is capped at one, giving
+toward $\mathbf y_j$ (see Proposition~\ref{prop:theory-asrr-ties} for the
+local stability bound). We rotate each principal direction by the same
+fraction of its angle so that the block follows a shortest path from the
+signed to the statistical subspace. Sharing the scale $\lambda\in\Lambda$
+across blocks keeps the validation search one-dimensional, with each
+block's residual $e_b$ determining its rotation fraction.
+The fraction grows with the residual and is capped at one, giving
 \begin{equation}
     \phi_j(\lambda)=\min(1,\lambda e_b)\,\theta_j.
     \label{eq:asrr-rotation}
 \end{equation}
-We rotate each pair through $\phi_j(\lambda)$, keeping $\mathbf x_j$ when
-the directions already coincide. Returning to the original group
-coordinates gives
+Rotating each pair through $\phi_j(\lambda)$ and returning to the
+original group coordinates gives
 \[
-    \mathbf z_j(\lambda)=
-    \begin{cases}
-        \cos\phi_j(\lambda)\,\mathbf x_j+\sin\phi_j(\lambda)\,\mathbf q_j,&\theta_j>0,\\
-        \mathbf x_j,&\theta_j=0,
-    \end{cases}
+    \mathbf z_j(\lambda)=\cos\phi_j(\lambda)\,\mathbf x_j
+        +\sin\phi_j(\lambda)\,\mathbf q_j,
     \qquad
     \mathbf B_b(\lambda)=[\mathbf z_1(\lambda)\ \cdots\ \mathbf z_r(\lambda)]\mathbf L^{\mathsf T}.
 \]
