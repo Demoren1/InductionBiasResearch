@@ -1,13 +1,20 @@
-Inductive biases shape how neural networks generalize from limited
-data. Encoding these biases in network structure often requires domain
-expertise. Our central hypothesis is that structural regularities shared
-across solutions to related tasks provide an inductive bias for learning
-new tasks. We represent such structure by permitted connections and
-groups of weights tied up to sign. Given aligned weights and known
-connections on the train tasks, we characterize when these tasks determine
-the groups despite neuron rescaling and give sufficient conditions for
-exact recovery by Sign--Ratio Recovery (SRR). For fitted networks,
-Approximate Sign--Ratio Recovery (aSRR) estimates the signed groups and
-rotates their basis toward directions that distinguish classes on train tasks,
-allowing the weights to deviate from exact ties. Each new task fits its
-own coefficients in the transferred basis.
+The structure of a neural network plays a central role in how effectively
+it learns a new task from limited training data and generalizes to unseen
+examples. When that structure captures regularities shared across related
+tasks, it provides an inductive bias by constraining how weights can vary
+together, leaving fewer independent parameters to estimate on each new
+task. We represent this structure by specifying which connections are
+permitted and which weights share a coefficient with fixed relative signs.
+We introduce Sign--Ratio Recovery (SRR) to infer which weights share a
+coefficient using the weights of networks that solve related tasks. We
+characterize when the observed weights uniquely determine this sharing
+pattern and give sufficient conditions for SRR to recover it exactly.
+To handle deviations from exact sharing, Approximate Sign--Ratio Recovery
+(aSRR) uses trained models and labeled examples from related tasks to
+learn a shared basis that specifies how weights can vary together.
+Under suitable conditions, the span of this basis converges to the exact
+sharing space within each neuron as these deviations vanish.
+Across classification benchmarks and training-set sizes, aSRR achieves
+higher mean test accuracy than dense fitting in multiple settings and
+ranks first in several comparisons with weight-sharing and
+reparameterization methods at the same first-layer coefficient budget.
