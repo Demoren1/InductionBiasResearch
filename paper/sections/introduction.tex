@@ -1,49 +1,123 @@
 \section{Introduction}
 
-Choosing an appropriate inductive bias is crucial for generalization \cite{baxter2000model}.
-By constraining the hypothesis space to reflect task structure, it can enable effective learning from limited data.
-Examples include local connectivity and spatial weight sharing in convolutional networks \cite{lecun1998gradient}, and recurrent state updates with parameters shared across time \cite{elman1990finding}.
-Suitable parameter-sharing patterns also enforce equivariance to task-relevant transformations \cite{ravanbakhsh2017equivariance}.
+Choosing an appropriate inductive bias is crucial for generalization (\citet{baxter2000model}).
+Architectural constraints can encode task structure by restricting the
+functions a network can represent.
+Examples include local connectivity and spatial weight sharing in
+convolutional networks (\citet{lecun1998gradient}) and recurrent state
+updates with parameters shared across time (\citet{elman1990finding}).
+Deep Sets (\citet{zaheer2017deep}) apply the same idea to sets, using a
+shared encoder for each element and summing their representations to
+obtain permutation-invariant predictions.
+Suitable parameter-sharing patterns can also enforce equivariance to
+task-relevant transformations (\citet{ravanbakhsh2017equivariance}).
+We ask whether models trained separately on related tasks reveal a
+common pattern of coefficient sharing that can be reused on a new task.
 
-Selecting suitable structural biases by hand requires domain expertise, particularly when the relevant properties of a new task are not known in advance \cite{yeh2022equivariance}.
-This motivates learning such biases from data.
-\citet{yeh2022equivariance} optimize parameter-sharing schemes to discover equivariances, while \citet{zhou2021meta} meta-learn sharing patterns across related tasks.
-Learning groups of similar weights has also been studied through soft weight tying \cite{nowlan1991adaptive} and weight-sharing regularization \cite{shakerinava2024weight}.
-\citet{atanov2019deep} learn generative priors from convolutional filters of previously trained networks and use them to guide learning on new datasets.
-\citet{schurholt2022hyper} learn generative representations of trained networks to sample new numerical weights.
-\citet{sun2020sparse} extract task-specific subnetworks by iterative pruning and share parameters where these subnetworks overlap.
-\citet{ando2005framework} learn a shared predictive structure across tasks while allowing task-specific predictors.
+Choosing which parameters to share by hand often requires knowing which
+properties of the task the model should respect. Soft weight tying
+(\citet{nowlan1991adaptive}) and weight-sharing regularization
+(WSR, \citet{shakerinava2024weight}) use the training objective to learn
+which weights can take the same value. For model compression, trained
+quantization (\citet{han2016deep}) and LUT-Q
+(\citet{cardinaux2018iteratively}) express these choices as assignments to
+entries in a learned codebook. The same kind of assignment can encode
+symmetries of the task. Learned parameter sharing
+(\citet{yeh2022equivariance}) optimizes these assignments to discover
+equivariances from data.
 
-More generally, a single task may admit multiple near-optimal structures, and its data alone need not identify which constraints will transfer to other tasks.
-\citet{baxter2000model} provides a theoretical framework for learning a shared hypothesis space across tasks, with generalization bounds for new tasks from the same environment under suitable capacity and sampling assumptions.
-Our focus is on discovering connectivity and weight-sharing constraints that remain useful across tasks, with numerical values learned from scratch for each new task.
+Across related tasks, \citet{ando2005framework} learn a common predictive
+representation. \citet{sun2020sparse} prune a common base network separately
+for each task and jointly train the resulting subnetworks, sharing weights
+wherever they overlap. MSR (\citet{zhou2021meta}) meta-learns a shared linear map
+from task-specific coefficients to network weights.
+Fitted task models offer another route to a shared parameterization.
+ELLA~(\citet{ruvolo2013ella}) builds a common basis from separate task fits
+and local approximations to their losses. For pretrained networks, aTLAS
+(\citet{zhang2024atlas}) reuses blocks of task updates for adaptation.
 
-In this paper, we study multi-task structure learning by extracting
-shared constraints from solutions to related tasks. For exact recovery,
-an indexator specifies permitted connections, weight-sharing groups and
-fixed signs. For transfer from fitted networks, we construct a shared
-weight basis by relaxing the ties inferred from train tasks.
+More generally, when a single task admits several near-optimal structures,
+its data may be insufficient to determine which constraints will transfer
+to other tasks. Fits from several tasks can supply a transferable basis.
+BOLT (\citet{park2026bolt}) builds such bases from fine-tuning updates,
+and EigenLoRAx (\citet{kaushik2025eigenlorax}) extracts principal directions
+from trained LoRA adapters.
 
-Our central hypothesis is that structural regularities shared across
-solutions on train tasks can improve learning from limited data on new tasks.
-Once a structure has been selected, we hold it fixed and fit fresh
-coefficients and other numerical parameters on each new task.
+To represent coefficient sharing in the fitted weights, we use a codebook
+as in trained quantization (\citet{han2016deep}). It contains each
+coefficient together with its negative, so several weights can share one
+coefficient with either sign. These signed ties are fixed across tasks,
+with each task using its own coefficient values.
+We assume that weights are matched across models by input and neuron and
+that the same positions are nonzero on every task. Ratios of weight
+magnitudes within a neuron cancel the unknown positive scale shared by its
+incoming weights on each task. Two weight pairs that use the same coefficients in
+the same order therefore have matching ratios task by task.
+Sign--Ratio Recovery (SRR) proposes a tie within a neuron when the ratio
+is one on every task. For other ratio matches, it proposes one tie between
+the numerator weights and one between the denominator weights.
+SRR adds the proposed ties if the signs in each pair always agree or
+always disagree across tasks. We characterize when the observations identify
+a unique sharing pattern within a specified set of candidates and give
+sufficient conditions for exact recovery by SRR.
+
+When finite-sample fits depart from exact ties, SRR can miss them.
+Approximate Sign--Ratio Recovery (aSRR) learns a basis from such fits. As in MSR
+(\citet{zhou2021meta}), we write the layer weights as
+$\mathbf w_\tau=\mathbf B\mathbf c_\tau$. We learn one basis per block
+of neurons, with separate coefficients for each neuron. We construct a
+signed basis by greedily tying weights with similar profiles across tasks
+up to a fixed relative sign. Tying weights can make a neuron insensitive
+to input changes that help distinguish classes. We rotate the signed
+basis toward a statistical basis that favors differences between class
+means that recur in both the training and validation splits of a source
+task and are large relative to within-class variation. Larger deviations
+from the signed ties allow a greater rotation at the same coefficient
+budget. For a block with a common signed tying pattern,
+Proposition~\ref{prop:theory-asrr-ties} gives conditions under which the
+greedy step recovers the exact ties and relative signs from perturbed
+weight profiles. Under these conditions, the span of the rotated basis
+converges to the exact signed span as the perturbations vanish. Each new
+task fits its own coefficients in the fixed basis.
+
+Figure~\ref{fig:asrr-toeplitz} illustrates this procedure on a synthetic
+Toeplitz task. A partial rotation yields a weight matrix closer to the
+reference than either the signed or the statistical basis alone. The
+metric variant further reduces the error by applying a linear map learned
+on the source tasks to the rotated basis.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{asrr_toeplitz_rotation.pdf}
+    \caption{\textbf{Recovery of a synthetic Toeplitz weight matrix.}
+        The rotation fraction $t$ runs from the signed basis (0) to the
+        statistical basis (1). Each fit uses three coefficients and the same
+        12 input--output pairs, with noise added to the outputs. Percentages
+        give the relative Frobenius error with respect to the reference.}
+    \label{fig:asrr-toeplitz}
+\end{figure}
+
+In MLP experiments, aSRR achieves the highest mean test accuracy on all
+six classification benchmarks at the largest training sizes tested. The
+constrained methods use matched first-layer coefficient budgets on each
+benchmark. We also evaluate aSRR in episodic few-shot classification with CNNs.
 
 \begin{samepage}
 \noindent\textbf{Contributions}
 \begin{itemize}
-    \item We give a necessary and sufficient criterion for when observed
-        weights across tasks uniquely determine the sharing groups among
-        candidate groupings, allowing task-specific coefficients and
-        unknown scales.
-    \item We develop Sign--Ratio Recovery (SRR) and prove that it exactly
-        recovers all sharing groups and their relative signs under
-        conditions on the observed weight ratios and the co-occurrence
-        of codes.
-    \item We develop Approximate Sign--Ratio Recovery (aSRR) to turn
-        inferred sharing structure into a shared basis for fitting new
-        tasks at a fixed coefficient budget. We give conditions under
-        which aSRR recovers the signed groups found by SRR within a neuron
-        and bound the distance from their span after rotation.
+    \item We give a necessary and sufficient test for whether a candidate
+        sharing pattern can explain the observed weights with fixed
+        relative signs and unknown neuron scales.
+    \item We introduce SRR to infer ties within and across neurons from
+        weight ratios and relative signs. We prove exact recovery under
+        conditions on the observed ratios and on which shared
+        coefficients occur together in the same neuron.
+    \item We introduce aSRR to learn a transferable basis from fitted
+        weights and labeled examples at a fixed coefficient budget. We
+        give conditions under which its greedy step exactly recovers
+        within-neuron ties and their relative signs from perturbed
+        weight profiles, and bound the distance from the rotated span
+        to the exact signed span.
 \end{itemize}
 \end{samepage}
+\FloatBarrier

@@ -43,21 +43,25 @@ FC100 uses disjoint sets of superclasses. Within a fine class, the 500
 official CIFAR-100 train images are available for fitting and the 100
 official test images for scoring. Aug-miniImageNet uses the 64/16/20
 train, valid and test class split of \citet{ravi2017optimization}.
-FC100 has 16 train tasks and Aug-miniImageNet has 64. Both architectures
-use 16 patches with eight neurons per patch. Spatial mean pooling within
-each RGB patch gives $d=48$ inputs per neuron and $D=768$ per image.
+FC100 has 16 train tasks and Aug-miniImageNet has 64. Spatial mean
+pooling within each of 16 RGB patches gives $D=768$ inputs per image.
+The main comparison gives all 768 inputs to each of 128 hidden neurons.
+The fixed-budget ablations use eight hidden neurons per patch.
 
 UCI HAR uses the original 561 features, 16 hidden neurons and six
 activity classes. We retain every second window within each activity
 and participant to remove overlap. Four train tasks each pool four
-participants. Separate groups of five and nine participants supply the
-valid and test episodes. Reserving five windows per activity for scoring
-leaves at least fourteen train windows for every participant. WISDM uses
+participants. Five other participants supply the valid episodes and
+nine more supply the test episodes. Reserving five windows per activity
+for scoring leaves at least fourteen train windows for every participant.
+WISDM uses
 27 train, seven valid and twelve test participants. The network takes
 64 consecutive smartwatch readings of the three acceleration axes and
-their magnitude, with 32 hidden neurons across four sites. Each
-participant's first 40\% of nonoverlapping windows per activity supplies
-the train set and the last half supplies the held-out examples.
+their magnitude. In the main comparison, all 32 hidden neurons receive
+the 256 input features. The fixed-budget ablations split the neurons
+across four sites. Each participant's first 40\% of nonoverlapping
+windows per activity supplies the train set and the last half supplies
+the held-out examples.
 We estimate the channel means and scales on the train participants.
 
 \paragraph*{Transferred parameters.}
@@ -73,46 +77,59 @@ the target fit.
 We choose the extracted structures at the largest train size and keep
 them fixed across the curve. At Adam rate $0.01$ we compare candidates
 over epochs 0 through 150. For aSRR, we compare the scales in $\Lambda$
-across all valid episodes. The selected scales are $0$ for toroidal
-MNIST, $1$ for Aug-Omniglot, $4$ for FC100 and Aug-miniImageNet, and $2$
-for UCI HAR and WISDM. For the other methods with multiple candidate
-structures, the first four valid episodes select two finalists. The full
-rate and epoch search on all valid episodes selects one finalist.
+across all valid episodes. The scales for the fixed-budget ablations are
+$0$ for toroidal MNIST, $1$ for Aug-Omniglot, $4$ for FC100 and
+Aug-miniImageNet, and $2$ for UCI HAR and WISDM. In the fixed-budget
+experiments with multiple candidate structures, the first four valid
+episodes select two finalists. The full rate and epoch search on all
+valid episodes selects one finalist.
 
-WSR~\citep{shakerinava2024weight} applies its isotonic proximal update
-to Dense fits on train tasks, adjusting the grouping strength to reach the
-code budget. LUT-Q~\citep{cardinaux2018iteratively} learns a dictionary
-using quantized forward passes and straight-through gradients. Both
+For Table~\ref{tab:transfer-classification}, the aSRR sweep starts with
+one, two, four and eight bases and four coefficient budgets per dataset.
+When the best valid configuration lies at an expandable boundary, we
+compare its neighboring configurations. The table uses one basis on
+toroidal MNIST and WISDM, two on FC100, four on Aug-miniImageNet and UCI
+HAR, and one per neuron on Aug-Omniglot.
+
+WSR (\citet{shakerinava2024weight}) applies its isotonic proximal update
+to Dense fits on train tasks, adjusting the strength of weight tying
+to reach the code budget. LUT-Q (\citet{cardinaux2018iteratively})
+learns a dictionary using quantized forward passes and straight-through
+gradients. Both
 methods transfer hard assignments and fit fresh code values on each new task.
-Learned parameter sharing~\citep{yeh2022equivariance} differentiates
+Learned parameter sharing (\citet{yeh2022equivariance}) differentiates
 the valid loss on train tasks through three inner updates. The hard
 variant decodes assignments with every code occupied. The soft variant
 transfers an orthonormal basis of their span.
-MSR-FC~\citep{zhou2021meta} learns rectangular input
+MSR-FC (\citet{zhou2021meta}) learns rectangular input
 factors within each block and a square output factor at each site.
 The meta-learned aSRR variant keeps the extracted basis and learns
 square input and output factors at each site.
 
-For the rebuilt banks, WSR and LUT-Q each compare learning rates
+WSR and LUT-Q each compare learning rates
 $0.001$ and $0.003$ on the train tasks. At each rate the candidate is the
 dictionary with lowest valid loss among the four train tasks with the
 lowest Dense valid losses. For learned parameter sharing, we compare
 rates $0.003$ and $0.012$. We retain the best running mean over 20
 sampled losses and stop the outer fit after 400 updates without an
-improvement of $0.005$ nats.
+improvement of $0.005$ nats or at 4,000 updates. In the main comparison,
+learned parameter sharing uses 16 clusters of weights and MSR-FC
+uses four rectangular input factors.
 
 For aSRR with a learned metric and MSR-FC, each candidate uses 4,000
 outer Adam updates of 16 sampled train episodes at rate $0.001$ or
-$0.0001$. The objective is query cross-entropy after one gradient step
-on the support. The outer updates also learn inner step sizes and the
-initial coefficients, hidden biases and classifier. Valid episodes
-select the outer rate jointly with the target Adam rate and epoch.
+$0.0001$. The objective is cross-entropy on each episode's valid set
+after one gradient step on its train set. The outer updates also learn
+inner step sizes and the initial coefficients, hidden biases and
+classifier. Valid episodes select the outer rate jointly with the target
+Adam rate and epoch.
 
 \phantomsection\label{app:spectral-controls}
 Dense SVD takes the leading left singular vectors of each neuron's
 normalized and aligned Dense task means. If their rank is too low, it
 fills the remaining directions from the within-task residuals projected
-orthogonal to the means.
+orthogonal to the means. An orthogonal completion supplies any remaining
+directions when the source fits do not span the budget.
 
 \paragraph*{Statistical basis ablation.}
 \phantomsection\label{app:statistical-control}
@@ -136,18 +153,80 @@ the statistical basis at the same coefficient budget.}
 \label{fig:transfer-statistical}
 \end{figure}
 
+\paragraph*{Exact-tying diagnostic on toroidal MNIST.}
+We counted normalized sign profiles from
+Equation~\eqref{eq:theory-sign-profile} at the $50{,}176$ first-layer
+weight positions that were nonzero across all 25 train tasks in each
+seed's aligned Dense fits. Connections tied to one coefficient must
+have the same normalized sign profile. This condition also holds with
+arbitrary fixed nonzero multipliers, whose signs cancel when comparing
+each weight with its value on the first task. Across the three seeds,
+we found $37{,}807$--$43{,}416$ distinct profiles for a budget of
+$5{,}120$ coefficients. Dropping any two train tasks can merge at most
+four profiles into one, leaving at least $9{,}452$ distinct profiles in
+each seed. The aligned fits therefore admit no exact tying pattern at
+this budget.
+
+\paragraph*{Sparse cycle recovery control.}
+\phantomsection\label{app:sparse-cycle-control}
+We used images from the same train tasks as inputs to a sparse linear
+teacher with eight codes and fixed nonunit multipliers. One neuron
+contains three initial codes. Each remaining neuron uses a distinct
+pair, and each new code has three links to previously introduced codes.
+We fitted the weights independently on the known support by least
+squares.
+
+A fixed multiplier at each weight position adds an unknown,
+task-independent offset to each log-ratio in~\eqref{eq:method-srr-ratio}.
+A constant difference between the log magnitudes of two codes could
+therefore be attributed entirely to the multipliers. The cycle solver
+compares log-ratio profiles up to an additive constant. It accepts a new code profile
+when contrasts with three distinct known codes agree and then checks
+the resulting pattern against all observed weights. With 32 noiseless
+examples per task, it recovers the planted ties in 16 of 16 trials.
+Pairwise SRR recovers them in 0 of 16.
+
+\paragraph*{Ablations of the statistical basis and signed ties.}
+In a controlled one-example-per-class setting, task-wise normalization
+raised accuracy from 63.53\% to 79.86\% after a subset of train tasks
+was rescaled by a factor of 16. In a ReLU control with equal class
+means, class covariance contrasts raised accuracy from 56.29\% to
+65.19\% at 24 examples per class.
+
+On toroidal MNIST and WISDM, we tested task-wise normalization, class
+covariance contrasts added to the mean contrasts, and their combination
+using the same signed basis, coefficient budgets and test episodes
+across three seeds. Valid tasks select the rotation for each variant.
+At the largest train sizes, applying both changes moves accuracy by
+$-0.79$ percentage points on toroidal MNIST (paired 95\% bootstrap
+interval $[-2.42,1.02]$) and by $+0.63$ on WISDM
+($[-0.39,1.89]$). All paired accuracy intervals include zero, including
+those obtained after refitting the adaptation metric on the modified
+basis selected on valid tasks.
+
+On toroidal MNIST, we also fitted fixed nonunit multipliers for the
+inferred ties and tested new ties inferred from log-ratio and sign
+profiles. At 1,000 examples, adding multipliers to the signed basis
+changes accuracy by $+0.02$ percentage points (paired 95\% bootstrap
+interval $[-1.00,1.29]$). Rotating this modified basis gives a difference
+relative to aSRR of $+0.44$ points with two examples ($[-0.65,1.63]$)
+and $-0.44$ with 1,000 examples ($[-1.69,0.63]$). The ratio-based
+partitions give lower mean accuracy before rotation in both settings.
+All paired accuracy intervals for these comparisons include zero.
+
 \paragraph*{Local permutation control.}
 \phantomsection\label{app:shuffle-control}
 Each of four permutations rearranges the rows of the signed basis
-within each block and preserves the group sizes. We recompute its
-residual and principal angles to the same statistical basis, then use
+within each block and preserves the number of weights assigned to
+each coefficient. We recompute the residual and principal angles to
+the same statistical basis, then use
 the rotation setting of its paired reference fit. Table~\ref{tab:transfer-shuffle}
 reports the average accuracy after fitting each model separately.
 Figure~\ref{fig:transfer-shuffle} shows both averaged metrics over the
 full range of training sizes.
 
 At 1,000 training examples on toroidal MNIST, aSRR gains 12.77
-percentage points over shuffled groups (paired 95\% interval
+percentage points over shuffled ties (paired 95\% interval
 $[9.02,16.36]$ across ten digit pairs). At five shots on Aug-Omniglot,
 the gain across the 27 disjoint character quintets is 0.20 points
 ($[-1.11,1.44]$).
@@ -174,12 +253,12 @@ curves, we computed these statistics separately for each view, then
 averaged the normalized cross-moments and the within-class covariances.
 
 We compared these constructions on the same test episodes, fixing
-the Dense fits on train tasks, signed groups, rotation rule, Adam settings and
+the Dense fits on train tasks, signed weight ties, rotation rule, Adam settings and
 initialization seeds. Pooling changed accuracy averaged over clean and
 transformed test images by $+0.03$ percentage points on five-shot
 Aug-Omniglot (paired 95\% interval $[-0.17,0.22]$) and by $-0.08$
 points on 500-shot Aug-miniImageNet ($[-0.36,0.20]$). The intervals
-resample 62 disjoint groups of five characters on Aug-Omniglot and
+resample 62 disjoint character quintets on Aug-Omniglot and
 128 episodes from a fixed test class pool on Aug-miniImageNet.
 
 \paragraph*{Optimization and aggregation.}
@@ -246,13 +325,14 @@ breaking ties. Each curve averages the clean and transformed views.}
 \centering
 \includegraphics[width=\linewidth]{support_augmented_views.pdf}
 \caption{Test accuracy and cross-entropy on the clean and transformed
-views of the same images. Both views use identical fitted weights.}
+views of the images in Figure~\ref{fig:support-curves}. Both views use
+identical fitted weights.}
 \label{fig:support-views}
 \end{figure}
 
 \paragraph*{Component ablations.}
-On toroidal MNIST and the two augmented benchmarks we vary the group
-assignments and the rotation while keeping the
+On toroidal MNIST and the two augmented benchmarks we vary the
+coefficient assignments and the rotation while keeping the
 rank, train examples, test images and initialization seeds fixed.
 Table~\ref{tab:asrr-components} compares each variant with the reference
 fit selected for these ablations. To test averaging across Dense fits,
@@ -276,7 +356,7 @@ Aug-miniImageNet, and gives the same mean accuracy on Aug-Omniglot.
 
 These supplementary five-shot comparisons use their original episode panels and
 fixed update budgets. Both take the Dense fit with the lowest valid loss on the train tasks
-as a fixed anchor. On Aug-miniImageNet, diagonal BOLT~\citep{park2026bolt}
+as a fixed anchor. On Aug-miniImageNet, diagonal BOLT (\citet{park2026bolt})
 initializes 64 refits on train tasks from that anchor. For each of 16 patch
 matrices, we take one singular direction from each of the first eight
 updates, orthogonalize the left and right factors separately and
@@ -303,10 +383,11 @@ BOLT (diagonal) & 128 & 32.12 & 29.06 & 0.027 & 43.00 \\
 \end{tabular*}
 \end{table}
 
-On Aug-Omniglot, the signed-group control parameterizes the update
-with the unrotated basis $\mathbf B(\mathbf 0)$ from aSRR. For aTLAS, we fit a Dense
-model from the anchor on each of the 48 train tasks and select 32
-updates by pivoted QR of their normalized vectors. Each neuron fits
+On Aug-Omniglot, the control with signed weight ties parameterizes
+the update with the unrotated basis $\mathbf B(\mathbf 0)$ from aSRR.
+For aTLAS, we fit a Dense model from the anchor on each of the 48
+train tasks and select 32 updates by pivoted QR of their normalized
+vectors. Each neuron fits
 its own mixture at the original update scales. EigenLoRAx fits one
 LoRA adapter per train task and applies centered PCA to the input and
 hidden factors separately. The selected rank and the number of
@@ -317,10 +398,10 @@ We select the EigenLoRAx dimensions and refits by averaging accuracy
 across both views on 192 valid episodes. On each test episode,
 all three methods start from a zero update and fit its coefficients,
 hidden biases and the classifier on five clean training examples per
-class. The refits use 75 Adam steps at rates 0.03 for the signed groups, 0.01 for
-aTLAS and 0.003 for EigenLoRAx. The paired 95\% intervals for aTLAS
-minus signed groups are $[-0.28,0.19]$ points on clean images and $[1.29,1.81]$
-on transformed images.
+class. The refits use 75 Adam steps at rates 0.03 for the signed
+basis, 0.01 for aTLAS and 0.003 for EigenLoRAx. The paired 95\%
+intervals for aTLAS minus the signed basis are $[-0.28,0.19]$ points
+on clean images and $[1.29,1.81]$ on transformed images.
 
 \begin{table}[htbp]
 \centering\small
@@ -332,7 +413,7 @@ $2{,}048$ first-layer parameters.}
 \toprule
 Method & Clean & Transformed \\
 \midrule
-\hyperref[alg:signed-merge]{Signed groups with anchor} & \textbf{77.56} & \underline{49.98} \\
+\hyperref[alg:signed-merge]{Signed basis with anchor} & \textbf{77.56} & \underline{49.98} \\
 \href{https://arxiv.org/abs/2407.02880}{aTLAS}~\citep{zhang2024atlas} & \underline{77.51} & \textbf{51.53} \\
 \href{https://arxiv.org/abs/2502.04700}{EigenLoRAx}~\citep{kaushik2025eigenlorax} & 70.91 & 48.21 \\
 \bottomrule

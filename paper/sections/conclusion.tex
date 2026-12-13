@@ -1,12 +1,13 @@
 \section{Conclusion}
 
 Approximate Sign--Ratio Recovery builds a shared weight basis by
-rotating signed group directions toward directions estimated from
-examples from train tasks. Performance on valid tasks selects the rotation.
-Each new task learns its own coefficients in the selected basis.
+rotating the directions defined by signed weight ties toward directions
+estimated from labeled examples on train tasks. Performance on valid
+tasks selects the rotation. Each new task learns its own coefficients
+in the selected basis.
 
 For aligned weights from train tasks on a common nonzero support, centered log
-magnitudes and sign profiles characterize which groupings are compatible
+magnitudes and sign profiles characterize which partitions are compatible
 with the observations. When the centered observations span the contrast
 space, SRR recovers all occurrences of a code and their relative signs
 exactly when the neurons using it are connected by repeated code pairs.
@@ -14,7 +15,7 @@ For blocks satisfying
 Proposition~\ref{prop:theory-asrr-ties}, the rotated aSRR span converges
 to the within-neuron SRR span as the weight-profile error on train tasks tends to zero.
 
-On toroidal MNIST, the inferred groups improve on local permutations
+On toroidal MNIST, the inferred weight ties improve on local permutations
 at the largest train size. On Aug-miniImageNet with 25 train images,
 aSRR with a learned metric improves on plain aSRR and MSR-FC.
 Plain aSRR reaches higher accuracy than both meta-learned methods at

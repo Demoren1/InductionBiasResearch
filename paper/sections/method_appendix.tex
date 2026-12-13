@@ -15,7 +15,7 @@ The $\operatorname{Align}$ routine first normalizes each nonzero column
 of $\mathbf W_{\tau s}$ to unit norm and maps zero columns to zero,
 yielding $\mathbf X_{\tau s}$.
 The $\operatorname{Align}$ step in Algorithm~\ref{alg:asrr} uses
-neuron permutations within each site~\cite[Sec.~2.1]{zhou2023permutation}.
+neuron permutations within each site (\citet[Sec.~2.1]{zhou2023permutation}).
 For weight matrices $X,Y$, let $P(X,Y)$ be the within-site permutation
 maximizing $\langle XP,Y\rangle_F$, computed by the Hungarian algorithm.
 Write $s_\tau=\arg\min_s\ell_{\tau s}$ and
@@ -35,24 +35,24 @@ routine returns the aligned means
 
 \input{sections/transfer_details.tex}
 
-\subsection{Compatibility among alternative indexators}
+\subsection{Compatibility among alternative assignment vectors}
 \label{app:relational-compatibility}
 
-Consider a bank of indexators in a common neuron order and let
-$V_\tau$ retain all candidates within $\varepsilon$ of the best
-valid loss on task $\tau$ after refitting. For an indexator
-$\mathbf I$, let $\mathcal R(\mathbf I)$ be its fixed zero
-connections and signed equalities. A set of relations is compatible if,
-for each task $\tau$, some indexator in $V_\tau$ enforces all of them.
+Consider a bank of assignment vectors in a common neuron order and
+let $V_\tau$ retain all candidates within $\varepsilon$ of the best
+valid loss on task $\tau$ after refitting. For an assignment vector
+$\mathbf a$, let $\mathcal R(\mathbf a)$ be its fixed zero connections
+and signed equalities. A set of relations is compatible if, for each
+task $\tau$, some assignment vector in $V_\tau$ enforces all of them.
 Writing $\operatorname{Max}$ for the inclusion-maximal sets of a family,
 the maximal compatible sets are given by
 \[
     \begin{aligned}
-        \mathcal A_1&=\operatorname{Max}
-            \{\mathcal R(\mathbf I)\mid\mathbf I\in V_1\},\\
-        \mathcal A_\tau&=\operatorname{Max}
-            \{A\cap\mathcal R(\mathbf I)\mid
-               A\in\mathcal A_{\tau-1},\,\mathbf I\in V_\tau\}.
+        \mathcal M_1&=\operatorname{Max}
+            \{\mathcal R(\mathbf a)\mid\mathbf a\in V_1\},\\
+        \mathcal M_\tau&=\operatorname{Max}
+            \{A\cap\mathcal R(\mathbf a)\mid
+               A\in\mathcal M_{\tau-1},\,\mathbf a\in V_\tau\}.
     \end{aligned}
 \]
 If one set is contained in another, intersecting both with the

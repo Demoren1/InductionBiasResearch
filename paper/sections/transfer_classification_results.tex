@@ -1,19 +1,25 @@
 \begin{table}[htbp]
 \centering\footnotesize
-\caption{Mean test accuracy (\%) at the smallest and largest training sample sizes. The header gives the total number of train examples per test episode. Augmented benchmarks give equal weight to clean and transformed test images. Bold and underlining mark the highest and second-highest mean accuracy in each column.}
+\caption{Mean test accuracy (\%) over three paired seeds at the smallest and largest training sample sizes. The header gives the total number of train examples per test episode and the shared first-layer coefficient budget for the constrained methods. Augmented benchmarks give equal weight to clean and transformed test images. Bold and underlining mark the highest and second-highest mean accuracy in each column.}
 \label{tab:transfer-classification}
 \setlength{\tabcolsep}{1.9pt}
+\renewcommand{\transferBudgetRow}{%
+Coefficient budget & \multicolumn{2}{c}{5,120} & \multicolumn{2}{c}{256}
+  & \multicolumn{2}{c}{3,072} & \multicolumn{2}{c}{1,536}
+  & \multicolumn{2}{c}{512} & \multicolumn{2}{c}{128} \\
+}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{12}{c}@{}}
 \transferBenchmarkHeader
-Dense~(App.~\ref{app:asrr-train-signals}) & 51.13 & 85.69 & 43.63 & 64.03 & 38.23 & \textbf{62.63} & 28.19 & 48.42 & 73.15 & \underline{94.91} & 35.16 & 61.81 \\
-WSR~\citep{shakerinava2024weight} & 50.31 & 66.38 & 33.34 & 46.31 & 36.05 & 62.11 & 28.14 & 48.00 & 17.31 & 25.74 & 31.47 & 56.56 \\
-LUT-Q~\citep{cardinaux2018iteratively} & 51.19 & 80.44 & 38.16 & 62.59 & 37.66 & 61.77 & 27.33 & 47.00 & 52.87 & 71.85 & 34.36 & 59.99 \\
-LPS (hard)~\citep{yeh2022equivariance} & 50.19 & 80.88 & 43.63 & 65.28 & 36.94 & 62.22 & 24.97 & 47.81 & 64.63 & 86.02 & 37.38 & 61.90 \\
-LPS (soft)~\citep{yeh2022equivariance} & \textbf{52.06} & 82.00 & 45.59 & 67.06 & 38.01 & 62.13 & 27.17 & 45.06 & 67.69 & 88.43 & 38.81 & 63.18 \\
-MSR-FC~\citep{zhou2021meta} & 50.50 & 70.19 & \textbf{53.56} & \underline{68.75} & \underline{39.81} & 61.19 & \underline{34.47} & 52.14 & 88.80 & 93.24 & \textbf{51.30} & 63.63 \\
-Dense SVD~(cf.~\citep{park2026bolt}) & 49.63 & \textbf{88.00} & 46.72 & 66.78 & 38.00 & \underline{62.40} & 27.72 & 47.89 & 74.07 & 93.80 & 38.86 & 63.32 \\
-aSRR~(Alg.~\ref{alg:asrr}) & 50.63 & \underline{87.94} & \underline{52.53} & \textbf{71.25} & \textbf{40.04} & 61.58 & 33.64 & \textbf{53.11} & \textbf{93.70} & \textbf{97.41} & 43.06 & \textbf{67.16} \\
-aSRR + metric & \underline{51.25} & 70.06 & 51.87 & 67.75 & 39.78 & 61.90 & \textbf{36.39} & \underline{52.53} & \underline{93.33} & 93.70 & \underline{49.59} & \underline{67.05} \\
+Dense~(App.~\ref{app:asrr-train-signals}) & 51.29 & 86.08 & 43.01 & 65.17 & 37.33 & 60.45 & 31.35 & 50.60 & 63.80 & 93.43 & 33.51 & 59.77 \\
+WSR~\citep{shakerinava2024weight} & 51.29 & 79.31 & 43.90 & 66.00 & 37.05 & 60.64 & 31.23 & 46.56 & 47.19 & 66.17 & 27.80 & 53.51 \\
+LUT-Q~\citep{cardinaux2018iteratively} & 50.96 & 82.90 & 36.69 & 60.91 & 37.41 & 59.48 & 30.93 & 48.14 & 65.65 & 94.20 & 32.68 & 53.54 \\
+\multicolumn{13}{@{}l}{Learned parameter sharing (\citet{yeh2022equivariance})} \\
+\quad Hard assignments & 50.79 & 83.56 & 44.13 & 65.41 & 36.21 & 59.39 & 31.14 & 48.66 & 69.85 & 91.98 & 39.49 & 60.37 \\
+\quad Soft basis & \underline{51.50} & 83.40 & \textbf{55.06} & 73.05 & 36.75 & 60.06 & 32.28 & 49.92 & 68.06 & 92.50 & 40.86 & 63.40 \\
+MSR-FC~\citep{zhou2021meta} & 50.81 & 73.67 & 52.42 & 69.57 & \underline{39.80} & 60.50 & \underline{36.95} & \underline{51.47} & \underline{90.28} & \underline{95.00} & 49.80 & \underline{68.13} \\
+Dense SVD~(cf.~\citep{park2026bolt}) & 50.58 & \underline{88.83} & 52.24 & \underline{73.66} & 37.81 & \underline{60.99} & 32.01 & 51.31 & 72.50 & 93.21 & 48.64 & 67.21 \\
+aSRR~(Alg.~\ref{alg:asrr}) & 50.13 & \textbf{89.75} & \underline{54.79} & \textbf{75.82} & 37.56 & \textbf{62.29} & 36.31 & \textbf{52.44} & 88.98 & \textbf{97.50} & \underline{51.76} & \textbf{69.47} \\
+aSRR + metric & \textbf{56.56} & 80.98 & 47.38 & 66.83 & \textbf{40.57} & 59.81 & \textbf{37.57} & 51.14 & \textbf{91.05} & 94.69 & \textbf{51.98} & 66.57 \\
 \bottomrule
 \end{tabular*}
 \end{table}

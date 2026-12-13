@@ -3,8 +3,8 @@
 
 The analysis uses the nonzero weight indices $\mathcal E$ and neuron
 assignment $h(p)$ from Section~\ref{sec:method-srr}. Code values are
-nonzero, scales are positive, and every group is nonempty.
-Write $g$ for the true grouping and $g'$ for a candidate grouping.
+nonzero, scales are positive, and every code is used at least once.
+Write $g$ for the true partition and $g'$ for a candidate partition.
 On a single task write
 $u_j=\log|c_j|$ and $v_h=\log s_h$ for log code magnitudes and
 log neuron scales. Across tasks these entries are $u_{\tau,j}$
@@ -13,7 +13,7 @@ and $v_{\tau,h}$.
 \subsection{Matrices and calibration scales}
 \label{app:theory-dimension}
 
-Define the group-membership matrix
+Define the code assignment matrix
 $\mathbf U\in\{0,1\}^{E\times m}$ and the
 neuron-membership matrix $\mathbf N\in\{0,1\}^{E\times H}$ by
 \begin{equation}
@@ -24,12 +24,13 @@ neuron-membership matrix $\mathbf N\in\{0,1\}^{E\times H}$ by
     \label{eq:theory-membership}
 \end{equation}
 Multiplying $\mathbf U$ by a vector of code values repeats each
-value at the positions in its group. This is a discrete instance of
-the sharing-matrix parameterization of \citet[Eq.~(2)]{zhou2021meta}.
-With $\mathrm{Id}$ the identity on $\mathbb R^E$, the centering matrix
+value at all positions assigned to that code. This is a discrete
+instance of the sharing-matrix parameterization of
+\citet[Eq.~(2)]{zhou2021meta}.
+With $\mathbf I_E$ the identity on $\mathbb R^E$, the centering matrix
 \begin{equation}
     \boldsymbol\Pi
-    :=\mathrm{Id}-\mathbf N
+    :=\mathbf I_E-\mathbf N
         (\mathbf N^{\mathsf T}\mathbf N)^{-1}\mathbf N^{\mathsf T}
     \label{eq:theory-centering}
 \end{equation}
@@ -40,7 +41,7 @@ $\mathcal S=\operatorname{Im}\mathbf M$. Before centering, the space
 of log magnitudes is $\mathcal V:=\operatorname{Im}[\mathbf U,-\mathbf N]$.
 Let $\kappa$ count the connected components of the calibration graph $G$.
 A candidate $g'$ gives its own $\mathbf U'$, $\mathbf M'$, $\mathcal V'$
-and component count $\kappa'$. Both groupings use the same neuron matrix
+and component count $\kappa'$. Both partitions use the same neuron matrix
 $\mathbf N$ and centering operator $\boldsymbol\Pi$.
 
 \begin{proposition}[Observable dimension and scale freedom]
@@ -93,7 +94,7 @@ $\mathbf N$ and centering operator $\boldsymbol\Pi$.
     Hence $\dim\mathcal S
     =\dim\mathcal V-H=m-\kappa$.
 
-    With the grouping, signs and weights fixed, consider two exact
+    With the partition, signs and weights fixed, consider two exact
     calibrations $(\mathbf c,\mathbf s)$ and
     $(\widetilde{\mathbf c},\widetilde{\mathbf s})$. On an edge
     joining code $j$ to neuron $h$, dividing their
@@ -123,7 +124,7 @@ magnitudes can therefore be fitted.
 
 \begin{proof}[Proof of Theorem~\ref{thm:theory-finite-identification}]
     Suppose $g'$ is compatible and choose its signs $\sigma'_p$,
-    code values and scales as in Definition~\ref{def:theory-compatible-grouping}.
+    code values and scales as in Definition~\ref{def:theory-compatible-partition}.
     On any one task, taking log magnitudes and centering gives
     \begin{equation*}
         \log|\mathbf w|=\mathbf U'\mathbf u-\mathbf N\mathbf v,
@@ -131,13 +132,13 @@ magnitudes can therefore be fitted.
         \mathbf y=\boldsymbol\Pi\log|\mathbf w|
                   =\mathbf M'\mathbf u\in\mathcal S'.
     \end{equation*}
-    For signs, fix a position $p$ in candidate group $j=g'(p)$.
+    For signs, fix a position $p$ and let $j=g'(p)$ be its candidate code.
     The scales are positive and $(\sigma'_p)^2=1$, so
     \begin{equation*}
         b_{\tau,p}=\operatorname{sign}(w_{\tau,p}w_{1,p})
                   =\operatorname{sign}(c_{\tau,j}c_{1,j}).
     \end{equation*}
-    Thus the relative sign profile is the same throughout that group.
+    Thus all positions assigned to $j$ have the same normalized sign profile.
 
     Conversely, fix $g'$ satisfying~\eqref{eq:theory-compatibility}.
     On each task $\tau$ the magnitude condition gives a vector
@@ -149,16 +150,15 @@ magnitudes can therefore be fitted.
     \begin{equation*}
         \log|\mathbf w_\tau|=\mathbf U'\mathbf u_\tau-\mathbf N\mathbf v_\tau .
     \end{equation*}
-    Choose a representative $p_j$ in each group $j$ and set
+    For each code $j$, choose a representative $p_j$ with $g'(p_j)=j$ and set
     \begin{equation*}
         \sigma'_p=\operatorname{sign}(w_{1,p}),\qquad
         c_{\tau,j}=b_{\tau,p_j}\exp(u_{\tau,j}),\qquad
         s_{\tau,h}=\exp(v_{\tau,h}).
     \end{equation*}
     These signs are fixed across tasks, the codes are nonzero and
-    the scales are positive. At a position $p$ in group $j$ and
-    neuron $h$, the sign condition gives $b_{\tau,p_j}=b_{\tau,p}$.
-    Substitution yields
+    the scales are positive. For $p=(i,h)$ with $g'(p)=j$, the sign
+    condition gives $b_{\tau,p_j}=b_{\tau,p}$. Substitution yields
     \begin{equation*}
         \frac{\sigma'_p c_{\tau,j}}{s_{\tau,h}}
         =\operatorname{sign}(w_{1,p})\,b_{\tau,p}\,|w_{\tau,p}|
@@ -205,9 +205,9 @@ space have an ordinary joint density. Each failed inclusion confines
 the observation to a proper linear subspace, which has probability
 zero. No independence between magnitudes and sign profiles is required.
 
-The signs within an identified group are determined up to one
-common group sign: their pairwise products are
-$\operatorname{sign}(w_{1,p}w_{1,q})$.
+For any two indices $p,q$ assigned to the same code, the product of
+their signs is $\operatorname{sign}(w_{1,p}w_{1,q})$. Thus all signs
+are determined up to one common sign choice per code.
 For ordinary equality sharing with all assignment signs fixed
 to $+1$, the sign condition uses the unnormalized profiles
 $(\operatorname{sign}w_{\tau,p})_{\tau=1}^T$.
@@ -243,8 +243,8 @@ an ordered pair entering the same neuron is the row difference
 
 A zero signature identifies equal codes within a neuron.
 Equal nonzero signatures for pairs $(p,q)$ and $(u,v)$ identify the
-same ordered pair of codes: weight indices $p,u$ belong to one group,
-and $q,v$ belong to another.
+same ordered pair of codes. The indices $p,u$ share one code, and
+$q,v$ share another.
 The resulting recovery rule merges the corresponding weight indices
 and takes the transitive closure of the merges.
 
@@ -303,8 +303,8 @@ $\mathbf Y=[\mathbf y_1,\ldots,\mathbf y_T]\in\mathbb R^{E\times T}$.
     occurs exactly when the neurons share another code.
     Consequently, the transitive closure joins exactly the
     occurrences in each connected component of $G_j$.
-    If every such graph is connected, this recovers all groups.
-    For a representative $p_0$ and a member $p$ of its group,
+    If every such graph is connected, this recovers the partition.
+    For a representative $p_0$ and any index $p$ using the same code,
     \eqref{eq:theory-observation} gives
     $\operatorname{sign}(w_{1,p}w_{1,p_0})
        =\sigma_p\sigma_{p_0}$.
@@ -313,11 +313,12 @@ $\mathbf Y=[\mathbf y_1,\ldots,\mathbf y_T]\in\mathbb R^{E\times T}$.
 \end{proof}
 
 When every $G_j$ is connected, $\mathcal S$ also identifies $g$
-among partitions of the same indices into $m$ nonempty groups with
-the same neuron assignment. A candidate with the same contrast space
-has the same pair signatures and must respect every recovered merge.
-It therefore contains each true group within one candidate group.
-Since both partitions have $m$ groups, they agree up to renaming.
+among partitions of the same indices using $m$ codes and the same
+neuron assignment. A candidate with the same contrast space has the
+same pair signatures and must respect every recovered merge.
+It therefore assigns all occurrences of each true code to a single
+candidate code. Since both partitions use $m$ codes, they agree up
+to renaming.
 
 The same comparisons are valid on a single generic task.
 For a log code magnitude vector $\mathbf u\in\mathbb R^m$, each
@@ -328,26 +329,83 @@ of two distinct forms therefore restricts $\mathbf u$ to one of
 finitely many proper hyperplanes. Outside their union the observed
 ratios make exactly the joins in Lemma~\ref{lem:theory-signatures}.
 
-For example, all groups are recovered when one neuron contains
+For example, SRR recovers the partition when one neuron contains
 every code and every other neuron contains at least two distinct codes.
 
 \begin{corollary}[Identification from sufficiently diverse train tasks]
     \label{cor:theory-task-diversity}
-    Let $\mathcal G$ be a finite set of candidate groupings of
+    Let $\mathcal G$ be a finite set of candidate partitions of
     $\mathcal E$, including $g$, with the neuron assignment fixed.
     Suppose each candidate uses $m$ codes and has contrast dimension
     $r$, every $G_j$ is connected, and
     $\operatorname{rank}\mathbf Y=r$.
     Every candidate in $\mathcal G$ that explains all observed
-    magnitudes has the same groups as $g$, up to renaming.
+    magnitudes agrees with $g$ up to code renaming.
 \end{corollary}
 
 \begin{proof}
     The columns of $\mathbf Y$ span $\mathcal S$.
     Every candidate explaining the magnitudes contains this span.
     Equal dimensions give equal spaces, so the fixed-code-count
-    uniqueness argument above identifies the groups.
+    uniqueness argument above identifies the partition.
 \end{proof}
+
+\subsection{Stability of SignedMerge}
+\label{app:theory-signed-merge-stability}
+
+\begin{proof}[Proof of Theorem~\ref{thm:theory-signed-merge-stability}]
+    We compare the Ward costs in Lemma~\ref{lem:theory-signed-merge}.
+    Suppose each merge so far has joined two parts of a true cluster
+    with the correct relative sign. Each part's signed mean then lies
+    within $\varepsilon$ of its cluster profile up to an overall sign,
+    since averaging cannot increase the maximum row error.
+
+    For two parts of sizes $p$ and $q$, the size factor satisfies
+    \[
+        \frac12 \le \frac{pq}{p+q} \le \frac{p+q}{4}.
+    \]
+    A correct merge aligns the two means with the same signed profile.
+    Their distance is at most $2\varepsilon$ and $p+q\le n_{\max}$,
+    so the cost is at most $n_{\max}\varepsilon^2$.
+    An incorrect merge compares means near distinct signed profiles,
+    including opposite signs of the same profile. Their distance is
+    at least $\delta-2\varepsilon$, so the cost is at least
+    $(\delta-2\varepsilon)^2/2$.
+
+    The stated bound gives
+    $n_{\max}\varepsilon^2<(\delta-2\varepsilon)^2/2$.
+    While more than $r$ parts remain, some true cluster is split and
+    a correct merge is available. Hence every minimum-cost merge is
+    correct. Induction from the singleton partition proves recovery.
+\end{proof}
+
+\begin{example}[Sharpness for three clusters]
+    Fix an even $n=n_{\max}\ge 2$ and take scalar profiles $1,2,3$
+    with cluster sizes $n,1,1$ and all signs positive. Then $\delta=1$.
+    For $0<\varepsilon<1/2$, let the observed rows be
+    \[
+        \underbrace{1-\varepsilon,\ldots,1-\varepsilon}_{n/2},\quad
+        \underbrace{1+\varepsilon,\ldots,1+\varepsilon}_{n/2},\quad
+        2+\varepsilon,\quad 3-\varepsilon.
+    \]
+    A common rescaling of profiles and rows preserves both
+    $\varepsilon/\delta$ and the normalized Gram matrix.
+
+    Zero-cost merges combine identical rows, leaving four parts.
+    All means are positive, so each pair has its lowest cost at $s=1$.
+    The only correct merge joins the two halves of the first cluster.
+    The two singletons form the closest pair from different clusters
+    and attain the smallest size factor, $1/2$. The respective costs are
+    \[
+        \frac{n}{4}(2\varepsilon)^2=n\varepsilon^2
+        \qquad\text{and}\qquad
+        \frac12(1-2\varepsilon)^2.
+    \]
+    At $\varepsilon=1/(2+\sqrt{2n})$ the costs tie, so a minimizing
+    merge can join the two singletons. For
+    $1/(2+\sqrt{2n})<\varepsilon<1/2$ this incorrect merge is the
+    unique minimizer. The algorithm then stops with three clusters.
+\end{example}
 
 \subsection{Local convergence of the rotated basis}
 \label{app:theory-asrr-local}
@@ -355,13 +413,13 @@ every code and every other neuron contains at least two distinct codes.
 \begin{proof}[Proof of Proposition~\ref{prop:theory-asrr-ties}]
     Write $\mathbf A_\star$ for the Frobenius-normalized Gram matrix
     of $\mathbf Z_\star$. A correct merge joins two parts of one
-    true group with the true relative sign. At any partition reached
+    true cluster with the true relative sign. At any partition reached
     by correct merges, the Ward cost in Lemma~\ref{lem:theory-signed-merge}
     gives zero gain to correct merges and negative gain to incorrect ones
     under $\mathbf A_\star$. Let $\Delta$ be the
     minimum gap between the best correct and best incorrect gains over
     signed partitions reachable by correct merges with more than $r$
-    groups. There are finitely many such partitions, so $\Delta>0$.
+    clusters. There are finitely many such partitions, so $\Delta>0$.
     Set $\Delta=+\infty$ if no merge is needed.
 
     For a candidate merge of $E,E'$ with sign $s$, the unit direction
@@ -413,29 +471,29 @@ every code and every other neuron contains at least two distinct codes.
     \label{lem:theory-reciprocal}
     Suppose the calibration graph is connected, $m\ge3$, and
     every neuron contains exactly two distinct codes.
-    Swapping those local code groups produces a different
-    grouping with the same contrast space.
+    Interchanging the two code assignments in every neuron produces
+    a different partition with the same contrast space.
 \end{lemma}
 
 \begin{proof}
-    If neuron $h$ contains codes $a_h,b_h$, interchange their
+    If neuron $h$ contains codes $j_h,k_h$, interchange their
     assignments and set
     $$
-        u'_j=-u_j,\qquad v'_h=v_h-u_{a_h}-u_{b_h}.
+        u'_j=-u_j,\qquad v'_h=v_h-u_{j_h}-u_{k_h}.
     $$
-    At an index formerly assigned to $a_h$ the new log magnitude is
+    At an index formerly assigned to $j_h$ the new log magnitude is
     $$
-        u'_{b_h}-v'_h
-          =-u_{b_h}-(v_h-u_{a_h}-u_{b_h})
-          =u_{a_h}-v_h.
+        u'_{k_h}-v'_h
+          =-u_{k_h}-(v_h-u_{j_h}-u_{k_h})
+          =u_{j_h}-v_h.
     $$
-    The other local group satisfies the symmetric identity.
+    The symmetric identity holds at indices formerly assigned to $k_h$.
     The transformation is invertible, so the two full log-magnitude
     spaces, and therefore the contrast spaces, agree.
 
-    If the new grouping were a renaming of the old one by a
-    permutation $\phi$, each co-occurring pair $a,b$ would force
-    $\phi(a)=b$ and $\phi(b)=a$.
+    If the swap amounted to a renaming of codes by a permutation
+    $\phi$, each co-occurring pair $a,b$ would force $\phi(a)=b$
+    and $\phi(b)=a$.
     Every code would then co-occur with only one other code,
     disconnecting the calibration graph for $m\ge3$.
 \end{proof}
@@ -444,7 +502,7 @@ every code and every other neuron contains at least two distinct codes.
     \label{prop:theory-code-cut}
     Suppose the calibration graph is connected and $m\ge2$.
     If deleting a code vertex disconnects the graph, another
-    grouping with $m$ used codes has the same contrast space.
+    partition with $m$ used codes has the same contrast space.
 \end{proposition}
 
 \begin{proof}
@@ -464,12 +522,12 @@ every code and every other neuron contains at least two distinct codes.
         u_b-(v_h+d)=u_a-v_h.
     $$
     The transformation is invertible, giving equal contrast spaces
-    for the different groupings.
+    for the different partitions.
 \end{proof}
 
 In particular, a neuron using only one code prevents uniqueness
-in a connected structure with $m\ge2$: its code is a cut vertex,
-and its whole local group can be assigned to a different code.
+in a connected structure with $m\ge2$. Its code is a cut vertex,
+and all its incoming weights can be assigned to a different code.
 
 A local triple and absence of code cut vertices are still
 insufficient in general. Consider the following ordered code lists
@@ -493,9 +551,9 @@ preserving the triple in the first neuron.
 
 \begin{corollary}[Two and three codes]
     \label{cor:theory-small-budgets}
-    For a connected calibration graph, among groupings with the
-    same number of used codes, the contrast space determines the
-    groups exactly under the following conditions:
+    For a connected calibration graph, the contrast space uniquely
+    determines the partition among candidates using the same number
+    of codes exactly under the following conditions.
     \begin{enumerate}
         \item For $m=2$, every neuron contains both codes.
         \item For $m=3$, every neuron contains at least two distinct
@@ -595,8 +653,8 @@ The criterion also describes a complete finite enumeration.
 For a nonempty subset $A\subseteq\mathcal E$, let
 $\mathbf x_A\in\{0,1\}^E$ be its indicator vector.
 Call $A$ admissible if $\mathbf R\mathbf x_A=\mathbf0$.
-Partition the weight index set into admissible groups and retain the
-partitions for which the number of groups minus the number of
+Partition the weight index set into admissible subsets and retain the
+partitions for which the number of subsets minus the number of
 calibration components equals $\dim\mathcal S$.
 Each column of a membership matrix is exactly one such indicator.
 Theorem~\ref{thm:theory-cycle-equivalence} thus proves that this
@@ -609,25 +667,24 @@ partitions, up to code names.
 \subsubsection{Coincident code values in individual tasks}
 \label{app:theory-code-collisions}
 
-Even with all indices observed, one task may fail to separate
-different groups if their code values coincide.
-Consider calibrated weights with ordinary equality sharing,
-$w_p=c_{g(p)}$ on each task. Compare the profiles
+Even with all indices observed, one task may fail to distinguish
+codes whose values coincide. Consider calibrated weights with ordinary
+equality sharing, $w_p=c_{g(p)}$ on each task. Compare the profiles
 $(w_{\tau,p})_{\tau=1}^T$ at the different positions.
-A candidate explains all these weights exactly when every one
-of its groups is contained in a class of equal profiles.
-Necessity follows because one code gives identical profiles.
-For sufficiency, assign each candidate group the observed profile
-of any of its members. Grouping equal profiles therefore gives
-the unique explanation with the fewest groups.
+A candidate explains all these weights exactly when positions assigned
+to the same code have identical profiles. Necessity follows because
+each code supplies a single value per task. For sufficiency, assign
+each candidate code the observed profile of any position that uses it.
+Partitioning the indices by equality of profiles therefore gives
+the unique explanation with the fewest codes.
 
-If the true grouping has $m$ groups, it is identified among all
-groupings with at most $m$ groups exactly when the $m$ true code
-profiles are distinct. Otherwise the equal-profile grouping
-merges at least two true groups and is another admissible
-explanation. For example, four nonempty groups with code values
+If the true partition uses $m$ codes, it is identified among all
+partitions using at most $m$ codes exactly when the $m$ true code
+profiles are distinct. Otherwise the partition by equal profiles
+combines the positions of at least two true codes and gives another
+admissible explanation. For example, four codes with values
 $(1,1,2,2)$ in one task and $(1,2,1,2)$ in another are identified
-jointly at budget four, although each task alone admits two groups.
+jointly at budget four, although each task alone admits two codes.
 These observations require comparable calibrated weights.
 A common scale within one neuron preserves the equalities, but
 unknown separate scales of different neurons do not.
@@ -658,8 +715,8 @@ zero contrast. For each candidate $g'$, set
     \end{aligned}
     \label{eq:appendix-theory-partial-spaces}
 \end{equation}
-The true space $\mathcal S_\tau$ uses $g$ and its $m$ groups in
-the same construction.
+The same construction with $g$ and its $m$ codes gives the true
+space $\mathcal S_\tau$.
 
 \begin{proposition}[Magnitude information with partial observations]
     \label{prop:theory-observed-masks}
@@ -677,7 +734,7 @@ the same construction.
 \begin{proof}
     In log magnitudes, fitting a candidate requires
     $\log|w_p|=u_j-v_h$ at each observed position $p=(i,h)$
-    in candidate group $j=g'(p)$. Centering removes the neuron terms.
+    with $j=g'(p)$. Centering removes the neuron terms.
     Conversely, membership in the centered space makes the
     difference between the observed logs and the selected code
     logs constant within each observed neuron. Those constants
@@ -701,14 +758,14 @@ constraints; it is not assigned a zero weight.
 \subsubsection{Sign information across overlapping observations}
 \label{app:theory-partial-signs}
 
-For each group of the candidate $g'$, form a bipartite graph on its
-weight positions and the tasks observing them. Join $p$ to $\tau$
-when $p\in\mathcal O_\tau$ and label that edge by
-$\operatorname{sign}(w_{\tau,p})$. Compatibility of the observed
-signs is equivalent to the edge labels having product $+1$ on every
-cycle of every group graph.
+For each code $j$ of the candidate partition $g'$, form a bipartite
+graph on the positions $p$ with $g'(p)=j$ and the tasks observing
+them. Join $p$ to $\tau$ when $p\in\mathcal O_\tau$ and label that
+edge by $\operatorname{sign}(w_{\tau,p})$. Compatibility of the
+observed signs is equivalent to the edge labels having product $+1$
+on every cycle of every such graph.
 
-Indeed, on an edge in group $j$ the sign factors as
+Indeed, on an edge of the graph for code $j$, the sign factors as
 $\operatorname{sign}(w_{\tau,p})=\sigma'_p\operatorname{sign}(c_{\tau,j})$.
 Each vertex sign occurs twice in a cycle product.
 
@@ -719,13 +776,13 @@ Together with Proposition~\ref{prop:theory-observed-masks}, this
 is a necessary and sufficient criterion for full signed
 compatibility on the observed masks.
 
-If the grouping is known, relative assignment signs of two indices
+If the partition is known, relative assignment signs of two indices
 are determined exactly when they lie in the same component of
 this graph. Different components can be flipped independently.
 With full masks, the four-edge cycles through task $1$ give the
 normalized profiles in \eqref{eq:theory-sign-profile}.
 Neither the magnitude nor the sign criterion certifies that
-a fitted predictor has the required representation or observed mask.
+a fitted model has the required representation or observed mask.
 
 \section{Stability and task selection}
 \label{app:theory-additional}
@@ -737,13 +794,13 @@ a fitted predictor has the required representation or observed mask.
 
 Return to fully observed weights and the matrix $\mathbf Y$ of
 centered observations from Appendix~\ref{app:theory-pairs}. Restrict the finite candidate family to
-groupings satisfying the observed sign condition, assumed correct.
+partitions satisfying the observed sign condition, assumed correct.
 For each candidate $g'$, let $\mathbf P'$ be the
 orthogonal projector onto $\mathcal S'$.
 Suppose the observed matrix is
 $\widetilde{\mathbf Y}=\mathbf Y+\Delta\mathbf Y$, with
 $\|\Delta\mathbf Y\|_{\mathrm F}\le\varepsilon$.
-Define the distance to the nearest different grouping by
+Define the distance to the nearest different partition by
 $
     \gamma:=\min_{g'\ne g}
          \|\mathbf Y-\mathbf P'\mathbf Y\|_{\mathrm F},
@@ -754,7 +811,7 @@ taking an empty minimum to be infinity.
     \label{prop:theory-residual-separation}
     Minimizing
     $\|\widetilde{\mathbf Y}-\mathbf P'\widetilde{\mathbf Y}\|_{\mathrm F}$
-    identifies the true grouping if $\gamma>2\varepsilon$.
+    identifies the true partition if $\gamma>2\varepsilon$.
 \end{proposition}
 
 \begin{proof}
@@ -773,9 +830,9 @@ For the pair-signature rule, an error bound on the estimated
 contrast space gives a more explicit sufficient condition.
 
 
-Let $r=\dim\mathcal S>0$ and define the largest group
-size by
-$n_{\max}:=\max_j|\{p:g(p)=j\}|$.
+Let $r=\dim\mathcal S>0$ and let
+$n_{\max}:=\max_j|\{p:g(p)=j\}|$ be the largest number of
+weights sharing a coefficient.
 Let $\mathbf P$ be the orthogonal projector onto
 $\mathcal S$.
 Suppose an estimated space $\widehat{\mathcal S}$ also has rank $r$,
@@ -795,8 +852,8 @@ Let $\eta\ge0$ bound their operator-norm difference.
     Using $2\sqrt2\eta$ as the threshold for a zero signature and
     $4\sqrt2\eta$ as the threshold for equal signatures recovers
     exactly the merges of the noiseless rule.
-    If every $G_j$ is connected, these merges recover all groups by
-    Theorem~\ref{thm:theory-pair-recovery}.
+    If every $G_j$ is connected, these merges recover the partition
+    by Theorem~\ref{thm:theory-pair-recovery}.
 \end{proposition}
 
 \begin{proof}
@@ -865,8 +922,9 @@ condition
     \|\Delta\mathbf Y\|_{\mathrm{op}}
     <\frac{\sigma_r(\mathbf Y)}{16\sqrt{n_{\max}}}.
 \end{equation*}
-The denominator captures group size, while the singular value
-captures excitation by the train tasks.
+The denominator depends on the maximum number of weights sharing
+a coefficient, while the singular value captures excitation by the
+train tasks.
 Small weight magnitudes amplify logarithmic errors.
 Using this condition for fitted models requires an error bound
 for their aligned weights.
@@ -874,9 +932,9 @@ for their aligned weights.
 \subsubsection{Incorrect pairwise relations}
 \label{app:theory-partial-noise}
 
-Consider all groupings of the $E\ge2$ indices into at most two
-groups. Suppose each task supplies one answer to whether a pair
-of indices belongs to different groups.
+Consider all partitions of the $E\ge2$ indices into at most two
+sets. Suppose each task supplies one answer to whether a pair
+of indices belongs to different sets.
 Let $G_{\mathrm{obs}}$ be the multigraph with indices as vertices
 and one edge per answer; repeated comparisons remain separate edges.
 For a nonempty proper set $A\subset\{1,\ldots,E\}$, let
@@ -889,12 +947,12 @@ $$
 $$
 The binary relative-measurement model is also studied in
 \citet{abbe2014decoding}. Here we use its elementary minimum-distance
-interpretation for arbitrary errors in extracted group relations.
+interpretation for arbitrary errors in the pairwise answers.
 
-\begin{proposition}[Exact error tolerance for two groups]
+\begin{proposition}[Exact error tolerance for two codes]
     \label{prop:theory-partial-error-correction}
     Let $s\ge0$ be an integer.
-    Every grouping into at most two groups can be recovered
+    Every partition into at most two sets can be recovered
     uniquely from any corruption of at most $s$ pairwise answers
     if and only if
     \begin{equation}
@@ -902,25 +960,24 @@ interpretation for arbitrary errors in extracted group relations.
         \label{eq:appendix-theory-cut-correction}
     \end{equation}
     Under this condition, minimizing the number of violated
-    answers recovers the grouping.
+    answers recovers the partition.
 \end{proposition}
 
 \begin{proof}
-    Represent a grouping by binary labels $x_p$, up to a common
-    flip. Constant labels represent one group.
-    Its ideal answer on edge $(p,q)$ is
-    $\mathbf1\{x_p\ne x_q\}$.
-    For two groupings with labels $x_p,x'_p$, let $A$ contain
-    the indices where the labels differ. Distinct groupings give
+    Represent a partition by binary labels $x_p$, up to a common
+    flip. Constant labels assign all indices to one set.
+    The ideal answer on edge $(p,q)$ is $\mathbf1\{x_p\ne x_q\}$.
+    For two partitions with labels $x_p,x'_p$, let $A$ contain
+    the indices where the labels differ. Distinct partitions give
     a nonempty proper $A$. Their answer vectors differ exactly
     on $\delta(A)$.
-    Every cut occurs for some pair of groupings: compare constant
+    Every cut occurs for some pair of partitions. Compare constant
     labels with labels flipped on that cut's vertex set.
     Thus the minimum Hamming distance between answer vectors of
-    distinct groupings equals $\lambda(G_{\mathrm{obs}})$.
+    distinct partitions equals $\lambda(G_{\mathrm{obs}})$.
 
     If the minimum distance exceeds $2s$, no observed answer vector
-    can be within $s$ changes of two distinct groupings, by the
+    can be within $s$ changes of two distinct partitions, by the
     triangle inequality.
     Conversely, if two answer vectors differ in at most $2s$
     coordinates, divide those coordinates into two sets of size
@@ -929,10 +986,10 @@ interpretation for arbitrary errors in extracted group relations.
     $s$ changes of both. Uniform unique recovery is then impossible.
 \end{proof}
 
-For $s=0$, the condition is connectedness. A single bridge makes
-one incorrect answer sufficient to reverse the group correspondence
-of a whole component, regardless of the number of observations
-inside it. An explicit sufficient observation plan repeats each
+For $s=0$, the condition is connectedness. A single incorrect answer
+on a bridge suffices to flip all labels on one side of the bridge,
+regardless of the number of observations on that side.
+An explicit sufficient observation plan repeats each
 edge of a spanning tree $2s+1$ times. The proposition is an
 identifiability statement; it does not supply a generally efficient
 algorithm for minimizing violations.
@@ -948,15 +1005,16 @@ $s$ such tasks cannot be substituted for $s$ edges in
 \subsection{Magnitude equivalence and different function classes}
 \label{app:theory-counterexample}
 
-Consider two unsigned assignments on two inputs and four neurons:
+Consider two unsigned assignment vectors on two inputs and four
+neurons, displayed in the layout of the weight matrix.
 \begin{equation}
-    \mathbf I=
+    \mathbf a=
     \begin{pmatrix}
         1&1&1&1\\
         2&2&3&3
     \end{pmatrix},
     \qquad
-    \mathbf J=
+    \mathbf a'=
     \begin{pmatrix}
         1&1&2&2\\
         3&3&3&3
@@ -980,7 +1038,7 @@ Thus known code count and graph connectivity alone allow ambiguity.
     \label{prop:theory-functional-counterexample}
     Restricted to strictly positive code values, the assignments in
     \eqref{eq:appendix-theory-ambiguous-pair} define the same
-    ReLU predictor class with free hidden biases and output layer.
+    class of ReLU networks with free hidden biases and output layer.
     Allowing arbitrary real code values gives different classes.
 \end{proposition}
 
@@ -991,10 +1049,10 @@ Thus known code count and graph connectivity alone allow ambiguity.
     Any positive weights represented by one assignment can
     therefore be represented by the other up to positive neuron
     scales. Rescaling hidden biases and output weights
-    accordingly preserves the predictor, in both directions.
+    accordingly preserves the function in both directions.
 
     For separation with real codes, use
-    $(c_1,c_2,c_3)=(1,1,-1)$ in $\mathbf I$.
+    $(c_1,c_2,c_3)=(1,1,-1)$ in $\mathbf a$.
     For $\mathbf x=(x_1,x_2)^{\mathsf T}$, define
     \begin{equation*}
         \begin{aligned}
@@ -1005,7 +1063,7 @@ Thus known code count and graph connectivity alone allow ambiguity.
         \end{aligned}
     \end{equation*}
     The function $f(\mathbf x):=\tfrac12\sum_{h=1}^4
-    \rho(t_h(\mathbf x))$ belongs to the class for $\mathbf I$.
+    \rho(t_h(\mathbf x))$ belongs to the class for $\mathbf a$.
     It has four distinct lines with nonzero gradient jumps.
     Any representation by four ReLU neurons must assign exactly
     one neuron to each line. After matching the lines, each
@@ -1021,10 +1079,10 @@ Thus known code count and graph connectivity alone allow ambiguity.
     $-|F|/2$, which an output constant cannot compensate.
     All four orientations must therefore agree with the
     displayed ones. Their second input weights have signs
-    $+,+,-,-$. In $\mathbf J$ these weights share one code,
+    $+,+,-,-$. In $\mathbf a'$ these weights share one code,
     so this orientation pattern is impossible.
-    Hence $f$ belongs to the class for $\mathbf I$ and not
-    to that for $\mathbf J$.
+    Hence $f$ belongs to the class for $\mathbf a$ and not
+    to that for $\mathbf a'$.
 \end{proof}
 
 The positive-code statement concerns strictly positive values;
@@ -1039,41 +1097,41 @@ width and free biases and readout.
 Positive neuron rescaling preserves signs. For code $j$, let
 $\boldsymbol\epsilon_j=(\epsilon_{\tau,j})_{\tau=1}^T$ be its raw
 sign profile, with $\epsilon_{\tau,j}=\operatorname{sign}(c_{\tau,j})$.
-At a position $p$ in group $j$, the raw weight profile of signs is
+At a position $p$ assigned to code $j$, the raw sign profile is
 $\sigma_p\boldsymbol\epsilon_j$ by~\eqref{eq:theory-observation}.
 The normalized profile $\mathbf b_p$ is defined in~\eqref{eq:theory-sign-profile}.
 
 \begin{proposition}[Recovery by sign profiles]
     \label{prop:theory-signs}
     If the code profiles are pairwise distinct up to a common sign,
-    grouping the observed profiles up to sign recovers the groups.
-    Comparisons with one representative per group also recover the
-    relative signs of the weights in that group.
-    Among representations with $m$ used codes, the signed indexator
-    is determined up to code renaming and a sign change of each code
-    together with its assignments.
+    two observed profiles agree up to sign exactly when their indices
+    share a code. Comparing each weight to one representative for its
+    code also recovers the relative signs.
+    Among representations with $m$ used codes, the signed assignment
+    vector is determined up to code renaming and a sign change of
+    each code together with its assignments.
 \end{proposition}
 
 \begin{proof}[Proof of Proposition~\ref{prop:theory-signs}]
-    At a position $p$ in group $j$, multiplication by the first
-    observed sign gives
+    At a position $p$ assigned to code $j$, multiplication by the
+    first observed sign gives
     $\mathbf b_p=\epsilon_{1,j}\boldsymbol\epsilon_j$.
     Code profiles distinct up to sign therefore yield exactly $m$
-    distinct normalized profiles, one per group. For any representative
-    $p_0$ of the group,
+    distinct normalized profiles, one per code. For any representative
+    $p_0$ assigned to the same code as $p$,
     $\operatorname{sign}(w_{1,p}w_{1,p_0})=\sigma_p\sigma_{p_0}$.
 
     This recovers the relative signs. A representation with $m$
     codes needs a separate code for each of the $m$ normalized
     profiles. The only remaining choices are their names and
-    one common sign per group.
+    one common sign per code.
 \end{proof}
 
 There are $2^{T-1}$ normalized sign profiles. Giving $m$ codes
 different profiles is possible exactly when
 $T\ge1+\lceil\log_2m\rceil$.
-This is a capacity statement for this sign-based recovery condition;
-magnitude constraints can distinguish groups with colliding profiles.
+This is a capacity statement for this sign-based recovery condition.
+Magnitude constraints can distinguish codes with colliding profiles.
 
 Assume code signs are independent and balanced across codes and
 tasks. Normalizing the first coordinate leaves $2^{T-1}$ equally
@@ -1104,21 +1162,21 @@ Suppose the sign profile at each weight index contains at most $s$ errors,
 where $s$ is a nonnegative integer and $T>4s$.
 If different code profiles are separated by more than $4s$
 in $d_\pm$, connecting observed profiles at distance at most
-$2s$ recovers exactly the true groups.
-Indeed, within-group distances are at most $2s$, whereas
-between-group distances exceed $2s$ by the triangle inequality.
-The condition on $T$ also distinguishes the two possible
-relative orientations within each group.
+$2s$ recovers the true partition. Indeed, the triangle inequality
+bounds distances between profiles of weights sharing a code by $2s$,
+while distances between profiles of weights assigned to different
+codes exceed $2s$. The condition on $T$ also distinguishes the two
+possible relative orientations of weights sharing a code.
 
 There is a corresponding exact description when every combination
 of nonzero real code values is allowed.
 Let $\mathbb F_2$ be the field with two elements, and let
-$\mathbf a\in\mathbb F_2^E$ record the fixed signs at
+$\boldsymbol\beta\in\mathbb F_2^E$ record the fixed signs at
 each weight index, with bit zero for $+1$ and bit one for $-1$.
 The set of allowed sign vectors is the affine binary space
 \begin{equation}
     \mathcal A
-    :=\mathbf a
+    :=\boldsymbol\beta
         +\operatorname{Im}_{\mathbb F_2}(\mathbf U).
     \label{eq:appendix-theory-sign-space}
 \end{equation}
@@ -1129,8 +1187,9 @@ The set of allowed sign vectors is the affine binary space
     same families of nonzero weights modulo positive neuron
     scales exactly when both their contrast spaces and their
     affine sign spaces agree.
-    Equality of the affine sign spaces determines the grouping
-    and its relative signs up to code renaming and group sign changes.
+    Equality of the affine sign spaces determines the partition
+    and its relative signs up to code renaming and an overall sign
+    choice per code.
 \end{proposition}
 
 \begin{proof}
@@ -1147,10 +1206,9 @@ The set of allowed sign vectors is the affine binary space
     have the same code:
     different codes allow a sign change of only one of them.
     This recovers the partition.
-    Within a group, the sum modulo two of two coordinates of
-    any vector in $\mathcal A$ is constant and
-    gives their relative sign. The remaining choice is one
-    sign per code.
+    For two indices sharing a code, the sum of their coordinates
+    modulo two is constant across $\mathcal A$ and gives their
+    relative sign. The remaining choice is one sign per code.
 \end{proof}
 
 \subsection{Selection on independent tasks}
@@ -1159,15 +1217,15 @@ The set of allowed sign vectors is the affine binary space
 
 Fix a nonempty finite bank $\mathcal B$, a training sample size
 and a numerical fitting rule with a fixed budget for each candidate.
-Write $\widehat f_{\tau,\mathbf I}$ for the predictor fitted with
-indexator $\mathbf I$ on task $\tau$.
+Write $\widehat f_{\tau,\mathbf a}$ for the model fitted with
+assignment vector $\mathbf a$ on task $\tau$.
 Any examples used to select a numerical fit count as fitting data.
 Writing $R_{\mathrm{adapt}}$ for adaptation risk, we average the
 population risk over a fresh task, its fitting data and independent
 fitting randomness.
 \begin{equation}
-    R_{\mathrm{adapt}}(\mathbf I):=
-        \mathbb E\bigl[R_\tau(\widehat f_{\tau,\mathbf I})\bigr].
+    R_{\mathrm{adapt}}(\mathbf a):=
+        \mathbb E\bigl[R_\tau(\widehat f_{\tau,\mathbf a})\bigr].
     \label{eq:theory-adaptation-risk}
 \end{equation}
 
@@ -1176,11 +1234,11 @@ independently of bank construction. On each task draw a training
 sample of the prescribed size, an independent valid set
 and independent fitting randomness. The empirical selection risk is
 \begin{equation}
-    \widehat R(\mathbf I):=\frac1N\sum_{\tau=1}^N
-        \mathcal L_{S_\tau^{\mathrm{valid}}}(\widehat f_{\tau,\mathbf I}).
+    \widehat R(\mathbf a):=\frac1N\sum_{\tau=1}^N
+        \mathcal L_{S_\tau^{\mathrm{valid}}}(\widehat f_{\tau,\mathbf a}).
     \label{eq:theory-meta-selection}
 \end{equation}
-Let $\widehat{\mathbf I}_{\mathrm{valid}}$ minimize $\widehat R$
+Let $\widehat{\mathbf a}_{\mathrm{valid}}$ minimize $\widehat R$
 over $\mathcal B$, and let $\delta\in(0,1)$ be a failure probability.
 
 \begin{theorem}[Selection on independent tasks]
@@ -1189,10 +1247,10 @@ over $\mathcal B$, and let $\delta\in(0,1)$ be a failure probability.
     With probability at least $1-\delta$,
     \begin{equation}
         R_{\mathrm{adapt}}
-            (\widehat{\mathbf I}_{\mathrm{valid}})
+            (\widehat{\mathbf a}_{\mathrm{valid}})
         \le
-        \min_{\mathbf I\in\mathcal B}
-            R_{\mathrm{adapt}}(\mathbf I)
+        \min_{\mathbf a\in\mathcal B}
+            R_{\mathrm{adapt}}(\mathbf a)
         +2L\sqrt{\frac{\log(2|\mathcal B|/\delta)}
                          {2N}}.
         \label{eq:theory-transfer-bound}
@@ -1225,16 +1283,16 @@ separate requirements.
 \begin{proof}[Proof of Theorem~\ref{thm:theory-transfer}]
     Condition on the information used to construct the bank and
     fix the adaptation rules.
-    For each candidate $\mathbf I$, its valid loss averaged
+    For each candidate $\mathbf a$, its valid loss averaged
     within selection task $\tau$ is an independent observation
     in $[0,L]$ across tasks, with mean
-    $R_{\mathrm{adapt}}(\mathbf I)$.
+    $R_{\mathrm{adapt}}(\mathbf a)$.
     For any $a>0$, Hoeffding's inequality and a union bound give
     \begin{equation*}
         \Pr\left\{
-            \max_{\mathbf I\in\mathcal B}
-            \left|\widehat R(\mathbf I)
-                -R_{\mathrm{adapt}}(\mathbf I)\right|
+            \max_{\mathbf a\in\mathcal B}
+            \left|\widehat R(\mathbf a)
+                -R_{\mathrm{adapt}}(\mathbf a)\right|
                 >a
             \right\}
         \le 2|\mathcal B|\exp(-2Na^2/L^2).
@@ -1253,9 +1311,9 @@ all proposal data, the final bank and all fitted candidate predictors.
 Let $q\ge1$ be the number of new independent
 structure-selection examples per train task.
 Their mean population risk on the $T$ train tasks is
-$R_{\mathrm{train}}(\mathbf I)=T^{-1}\sum_{\tau=1}^T
-R_\tau(\widehat f_{\tau,\mathbf I})$. Let
-$\widehat{\mathbf I}_{\mathrm{train}}$ minimize their empirical
+$R_{\mathrm{train}}(\mathbf a)=T^{-1}\sum_{\tau=1}^T
+R_\tau(\widehat f_{\tau,\mathbf a})$. Let
+$\widehat{\mathbf a}_{\mathrm{train}}$ minimize their empirical
 structure-selection loss.
 
 \begin{proposition}[Conditional selection bound for train tasks]
@@ -1263,8 +1321,8 @@ structure-selection loss.
     For loss in $[0,L]$ and $\delta\in(0,1)$, with conditional
     probability at least $1-\delta$,
     \begin{equation}
-        R_{\mathrm{train}}(\widehat{\mathbf I}_{\mathrm{train}})
-        \le \min_{\mathbf I\in\mathcal B}R_{\mathrm{train}}(\mathbf I)
+        R_{\mathrm{train}}(\widehat{\mathbf a}_{\mathrm{train}})
+        \le \min_{\mathbf a\in\mathcal B}R_{\mathrm{train}}(\mathbf a)
             +2L\sqrt{\frac{\log(2|\mathcal B|/\delta)}
                               {2Tq}}.
         \label{eq:appendix-theory-train-selection}
@@ -1285,21 +1343,21 @@ a newly sampled task, with fresh numerical fitting.
 Only the latter bound also averages over which tasks are drawn.
 
 For the latter setting, define the bank's adaptation approximation
-error relative to the admissible indexators by
+error relative to the admissible assignment vectors by
 \begin{equation*}
     \varepsilon_{\mathrm{bank}}
-    :=\min_{\mathbf I\in\mathcal B}
-        R_{\mathrm{adapt}}(\mathbf I)
-        -\inf_{\mathbf I\in\mathcal I_K}
-        R_{\mathrm{adapt}}(\mathbf I).
+    :=\min_{\mathbf a\in\mathcal B}
+        R_{\mathrm{adapt}}(\mathbf a)
+        -\inf_{\mathbf a\in\mathcal A_K}
+        R_{\mathrm{adapt}}(\mathbf a).
 \end{equation*}
 Subtracting the infimum from
 \eqref{eq:theory-transfer-bound} gives
 \begin{equation*}
     R_{\mathrm{adapt}}
-        (\widehat{\mathbf I}_{\mathrm{valid}})
-        -\inf_{\mathbf I\in\mathcal I_K}
-            R_{\mathrm{adapt}}(\mathbf I)
+        (\widehat{\mathbf a}_{\mathrm{valid}})
+        -\inf_{\mathbf a\in\mathcal A_K}
+            R_{\mathrm{adapt}}(\mathbf a)
     \le \varepsilon_{\mathrm{bank}}
         +2L\sqrt{\frac{\log(2|\mathcal B|/\delta)}
                          {2N}}.

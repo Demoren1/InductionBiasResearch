@@ -1,0 +1,68 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing}
+% Illustrative example, not experimental data.
+% Task 1: codes (4,4), scales (2,1). Task 2: codes (-9,3), scales (1,3).
+% Within each task the rows are inputs, the columns are aligned neurons.
+\definecolor{ink}{HTML}{182D40}
+\definecolor{guide}{HTML}{50677A}
+\definecolor{first}{HTML}{006D78}
+\definecolor{second}{HTML}{A24618}
+\newcommand{\numA}[1]{{\color{first}#1}}
+\newcommand{\numB}[1]{{\color{second}#1}}
+\newcommand{\srrRatio}[2]{\log\left|\frac{\numA{#1}}{\numB{#2}}\right|}
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,text=ink,
+    flow/.style={-{Stealth[length=4pt,width=4pt]},guide,line width=.8pt},
+    note/.style={font=\sffamily\footnotesize,text=guide,inner sep=0pt}]
+% One matrix, with the same encoding for each code in all three matrices.
+% Signs are explicit so that the diagram is readable in monochrome.
+\newcommand{\weights}[7]{%
+  \begin{scope}[shift={(#1,#2)},scale=#3]
+    \foreach \x/\y/\val/\hue in {-10/9/#4/first,10/9/#5/second,-10/-9/#6/second,10/-9/#7/first}{
+      \fill[\hue!9,rounded corners=1.5pt] (\x-9.25,\y-8.25) rectangle (\x+9.25,\y+8.25);
+      \node[inner sep=0pt,text=\hue,scale=#3] at (\x,\y) {$\val$};
+    }
+    \draw[ink,line width=.7pt] (-18,18.5)--(-22,18.5)--(-22,-18.5)--(-18,-18.5)
+      (18,18.5)--(22,18.5)--(22,-18.5)--(18,-18.5);
+  \end{scope}}
+% Group both tasks. SRR compares log-ratio vectors and separately checks
+% relative signs in the original weights, before taking absolute values.
+\foreach \t/\y in {1/22,2/-22}{
+    \node[anchor=east,inner sep=0pt] at (26,\y) {$\mathbf W_{\t}=$};
+}
+\weights{53}{22}{1}{2}{-4}{2}{4}
+\weights{53}{-22}{1}{-9}{-1}{3}{-3}
+\draw[guide,decorate,decoration={brace,amplitude=4pt},line width=.7pt]
+    (80,39)--(80,-39);
+\draw[flow] (88,0)--(103,0);
+% The two within-neuron log-ratio vectors use opposite row orders.
+\newcommand{\logpair}[4]{%
+  \begin{pmatrix}
+     \displaystyle \srrRatio{#1}{#2}\\[13pt]
+     \displaystyle \srrRatio{#3}{#4}
+  \end{pmatrix}}
+\node[inner sep=0pt] at (193,0)
+  {$\displaystyle \logpair{2}{2}{-9}{3}
+     =\logpair{4}{-4}{-3}{-1}
+     =\begin{pmatrix}0\\[12pt]\log 3\end{pmatrix}$};
+% One ordered pair of signs for each position. The first sign comes
+% from task 1 and the second from task 2.
+\draw[guide!45,line width=.45pt] (286,27)--(286,-27);
+\begin{scope}[shift={(328,0)}]
+  \foreach \x/\y/\val/\hue in
+    {-16/10/{(+,-)}/first,16/10/{(-,-)}/second,
+     -16/-10/{(+,+)}/second,16/-10/{(+,-)}/first}{
+    \fill[\hue!9,rounded corners=1.5pt] (\x-15.25,\y-9.25) rectangle (\x+15.25,\y+9.25);
+    \node[inner sep=0pt,text=\hue,font=\small] at (\x,\y) {$\val$};
+  }
+  \draw[ink,line width=.7pt] (-30,20.5)--(-34,20.5)--(-34,-20.5)--(-30,-20.5)
+      (30,20.5)--(34,20.5)--(34,-20.5)--(30,-20.5);
+\end{scope}
+% The last matrix shows the signed coefficients before neuron rescaling.
+\draw[flow] (370,0)--(386,0);
+\weights{420}{0}{1.2}{c_1}{-c_2}{c_2}{c_1}
+\end{tikzpicture}
+\end{document}

@@ -1,10 +1,11 @@
 \section{Theoretical analysis}
 \label{sec:theory}
 
-We characterize when aligned weights from train tasks identify their sharing
-groups, then give conditions under which SRR recovers them from
-within-neuron ratios. For fitted weights, we show that aSRR converges
-locally to the signed span that SRR identifies within each neuron.
+We characterize when aligned weights from train tasks identify the
+partition of weight indices by code, then give conditions under which
+SRR recovers this partition from within-neuron ratios. For fitted
+weights, we show that aSRR converges locally to the signed span that
+SRR identifies within each neuron.
 
 \subsection{Information preserved by neuron rescaling}
 \label{sec:theory-observations}
@@ -35,7 +36,8 @@ The logarithms and absolute values act coordinatewise.
 
 Let $\mathbf u\in\mathbb R^m$ contain one log magnitude per code.
 The \emph{contrast space} of $g$ consists of the vectors obtained
-by repeating each $u_j$ at its group's positions and centering within neurons.
+by repeating each $u_j$ at all positions assigned to code $j$ and
+centering within neurons.
 \begin{equation}
     \mathcal S
     :=\left\{\boldsymbol\Pi (u_{g(p)})_{p=1}^E :
@@ -44,7 +46,7 @@ by repeating each $u_j$ at its group's positions and centering within neurons.
     \label{eq:theory-contrast-space}
 \end{equation}
 This space contains all possible centered log magnitudes for the
-fixed grouping $g$. Each observed $\mathbf y_\tau$ belongs
+fixed partition $g$. Each observed $\mathbf y_\tau$ belongs
 to it, with
 $u_j=\log|c_{\tau,j}|$.
 
@@ -58,21 +60,21 @@ its normalized sign profile across tasks by
     \label{eq:theory-sign-profile}
 \end{equation}
 Multiplication by the first sign cancels the fixed assignment sign.
-Thus indices in the same group have the same normalized profile.
+Thus indices assigned to the same code have the same normalized profile.
 
 \subsection{Exact and generic identification}
 \label{sec:theory-recovery}
 
-Let $\mathcal G$ be a finite family of candidate groupings of
-$\mathcal E$, including the true grouping $g$. Group labels are
+Let $\mathcal G$ be a finite family of candidate partitions of
+$\mathcal E$, including the true partition $g$. Code labels are
 arbitrary. We compare partitions up to renaming. For a candidate
-$g'$, we use primes on quantities built from that grouping. Thus
-$m'$ is its number of groups and $\mathcal S'$ is the space
+$g'$, we use primes on quantities built from that partition. Thus
+$m'$ is its number of codes and $\mathcal S'$ is the space
 in~\eqref{eq:theory-contrast-space} with $g'$ in place of $g$.
 
 \begin{definition}[Compatibility with the weights from train tasks]
-    \label{def:theory-compatible-grouping}
-    A candidate grouping $g'$ is \emph{compatible} with the observed
+    \label{def:theory-compatible-partition}
+    A candidate partition $g'$ is \emph{compatible} with the observed
     weights if there is one choice of signs $\sigma'_p\in\{-1,1\}$
     for all tasks such that, on every task $\tau$, some code values
     $c_{\tau,j}\ne0$ and neuron scales $s_{\tau,h}>0$ satisfy
@@ -83,12 +85,12 @@ in~\eqref{eq:theory-contrast-space} with $g'$ in place of $g$.
     Code values and scales are fitted separately on each task for this partition.
 \end{definition}
 
-For example, two indices in the same group that enter the same neuron
-must have equal weight magnitudes on every task.
+For example, two weights assigned to the same code within a neuron
+must have equal magnitudes on every task.
 
 \begin{theorem}[Identification from finite observations]
     \label{thm:theory-finite-identification}
-    A grouping $g'\in\mathcal G$ is compatible if and only if
+    A partition $g'\in\mathcal G$ is compatible if and only if
     \begin{equation}
         \begin{aligned}
             \mathbf y_\tau&\in\mathcal S'
@@ -98,22 +100,23 @@ must have equal weight magnitudes on every task.
         \end{aligned}
         \label{eq:theory-compatibility}
     \end{equation}
-    Thus the groups are uniquely determined within $\mathcal G$
-    if and only if exactly one grouping satisfies both conditions.
+    Thus the observations uniquely determine the partition within
+    $\mathcal G$ if and only if exactly one candidate satisfies both
+    conditions.
 
 \end{theorem}
 
 The first condition in~\eqref{eq:theory-compatibility} means that
 all observed magnitudes can be reproduced using one magnitude per
-group and one positive scale per neuron on each task. The second
-requires the relative sign of any two weights in a group to remain
-fixed across tasks.
+code and one positive scale per neuron on each task. The second
+requires the relative sign of any two weights sharing a code to
+remain fixed across tasks.
 
 \begin{corollary}[Compatibility for generic code magnitudes]
     \label{cor:theory-generic-identification}
     Fix a representation~\eqref{eq:theory-observation} with true
-    grouping $g$. Vary only the log code magnitudes on
-    one train task. For almost every choice, a candidate grouping
+    partition $g$. Vary only the log code magnitudes on
+    one train task. For almost every choice, a candidate partition
     $g'\in\mathcal G$ is compatible with the resulting weights
     if and only if
     \begin{equation*}
@@ -126,19 +129,19 @@ fixed across tasks.
 \end{corollary}
 
 Candidates can be checked from the observed weights using
-\eqref{eq:theory-compatibility}, without knowing the true grouping
+\eqref{eq:theory-compatibility}, without knowing the true partition
 $g$. Corollary~\ref{cor:theory-generic-identification}
 shows that one task with generic code magnitudes rules out
 candidates that fit only through accidental relations between
 code magnitudes. Any remaining candidate can reproduce every
-magnitude pattern generated by the true grouping.
+magnitude pattern generated by the true partition.
 If structural conditions exclude these alternatives within
 $\mathcal G$, one train task suffices for recovery without
 first estimating $\mathcal S$.
 
-For a grouping $g$, define its bipartite
+For a partition $g$, define its bipartite
 \emph{calibration graph} $G$ as follows.
-Its parts are the $m$ code groups and the $H$ neurons.
+Its two vertex sets are the $m$ codes and the $H$ neurons.
 Each index $p\in\mathcal E$ gives an edge joining its code vertex
 $g(p)$ to its neuron vertex $h(p)$.
 Distinct weight indices give separate edges even when their endpoints
@@ -148,7 +151,7 @@ The magnitude condition in Theorem~\ref{thm:theory-finite-identification}
 can be checked by cycles in $G'$.
 Products of magnitudes along alternating sides of every cycle must
 agree. These rank-one cycle relations become linear
-after taking logarithms~\cite[Theorem~34 and Remark~35]{kiraly2015algebraic}.
+after taking logarithms (\citet[Theorem~34 and Remark~35]{kiraly2015algebraic}).
 Appendix~\ref{app:theory-cycles} gives the matrix criterion.
 
 If $G$ is connected, then
@@ -161,19 +164,19 @@ $\dim\mathcal S'\le m-1$
     \label{cor:theory-one-task}
     Suppose $G$ is connected, every candidate uses
     at most $m$ codes, and $\mathcal S$ determines a
-    unique grouping among candidates using $m$ codes.
+    unique partition among candidates using $m$ codes.
     Almost every choice of log code magnitudes on one train task
-    identifies the groups.
+    identifies the partition.
 \end{corollary}
 
-Thus recovering a grouping can require fewer tasks than learning
+Thus recovering a partition can require fewer tasks than learning
 its entire contrast space.
 
-Signs can identify the groups even when magnitudes are ambiguous.
-If the $m$ true groups have distinct normalized sign profiles and
-candidates use at most $m$ codes, the profile classes are exactly
-the groups. Once a group is known, the relative fixed signs of
-two of its indices $p,q$ are given by
+Signs can identify the partition even when magnitudes are ambiguous.
+If the $m$ true codes have distinct normalized sign profiles and
+candidates use at most $m$ codes, the classes of indices with identical
+profiles form the true partition. For two indices $p,q$ assigned to
+the same code, their relative sign is
 $\operatorname{sign}(w_{1,p}w_{1,q})$.
 Appendix~\ref{app:theory-sign-details} quantifies sign diversity and errors.
 
@@ -185,27 +188,31 @@ another code. A single vertex counts as connected.
 \begin{theorem}[Recovery by SRR from repeated code pairs]
     \label{thm:theory-pair-recovery}
     Suppose $\operatorname{span}\{\mathbf y_1,\ldots,\mathbf y_T\}=\mathcal S$.
-    For each code $j$, Algorithm~\ref{alg:srr} returns exactly the groups
+    For each code $j$, Algorithm~\ref{alg:srr} returns exactly the sets
     \[
         \{p\in\mathcal E:g(p)=j,\ h(p)\in C\},
         \qquad C\text{ a connected component of }G_j,
     \]
-    with the correct relative signs in each group. Thus SRR recovers the
-    signed indexator up to code renaming and a groupwise sign flip if and
-    only if every $G_j$ is connected.
+    with the correct relative signs in each set. Thus SRR recovers
+    the signed assignment vector up to code renaming and one overall
+    sign choice per code if and only if every $G_j$ is connected.
 \end{theorem}
 
 The same conclusion holds for almost every choice of log code
 magnitudes on a single train task (Appendix~\ref{app:theory-pairs}).
+The connectivity condition characterizes recovery by pairwise SRR. In
+some sparse structures, longer cycles provide enough information to
+identify the sharing pattern even in the absence of repeated code pairs
+(Appendix~\ref{app:sparse-cycle-control}).
 
 \begin{lemma}[Exact recovery by signed merging]
     \label{lem:theory-signed-merge}
-    Let $g$ partition the inputs of block $b$ into $r$ nonempty groups.
+    Let $g$ partition the inputs of block $b$ into $r$ nonempty clusters.
     Suppose row $i$ of $\mathbf Z_b$ is $\sigma_i\mathbf v_{g(i)}^{\mathsf T}$,
-    where $\sigma_i\in\{-1,1\}$ and the group profiles $\mathbf v_j$ are
+    where $\sigma_i\in\{-1,1\}$ and the cluster profiles $\mathbf v_j$ are
     nonzero and distinct up to sign. Then
     $\operatorname{SignedMerge}_r(\mathbf A_b)$ recovers $g$ and all
-    within-group relative signs.
+    relative signs within each cluster.
 \end{lemma}
 
 \begin{proof}
@@ -216,12 +223,34 @@ magnitudes on a single train task (Appendix~\ref{app:theory-pairs}).
         \bigl\|\bar{\mathbf z}_E-s\bar{\mathbf z}_{E'}\bigr\|_2^2,
     \]
     where $\bar{\mathbf z}_E$ is the mean of the rows in $E$ with their
-    current signs. A correctly signed part of group $j$ has mean
+    current signs. A correctly signed part of cluster $j$ has mean
     $\pm\mathbf v_j$. Two such parts merge at zero cost precisely when
-    they belong to the same group and their signs are matched. Starting
-    from singletons, a zero-cost merge exists whenever a true group is
+    they belong to the same cluster and their signs are matched. Starting
+    from singletons, a zero-cost merge exists whenever a true cluster is
     split. Induction gives the result.
 \end{proof}
+
+We now allow each row to deviate from its signed cluster profile.
+Appendix~\ref{app:theory-signed-merge-stability} gives the proof and
+a counterexample showing that the bound is sharp.
+
+\begin{theorem}[Stability of SignedMerge]
+    \label{thm:theory-signed-merge-stability}
+    Let $g$ partition the inputs of block $b$ into $r$ nonempty clusters
+    of maximum size $n_{\max}$. For cluster profiles $\mathbf v_1,\ldots,
+    \mathbf v_r$, let $\delta>0$ be the minimum pairwise Euclidean distance
+    among the $2r$ vectors $\mathbf v_1,-\mathbf v_1,\ldots,\mathbf v_r,
+    -\mathbf v_r$. Write $\mathbf z_i^{\mathsf T}$ for row $i$ of
+    $\mathbf Z_b$. If the signs $\sigma_i\in\{-1,1\}$ satisfy
+    \[
+        \varepsilon := \max_i
+        \lVert\mathbf z_i-\sigma_i\mathbf v_{g(i)}\rVert_2
+        < \frac{\delta}{2+\sqrt{2n_{\max}}},
+    \]
+    then $\operatorname{SignedMerge}_r(\mathbf A_b)$ recovers $g$ and
+    the relative signs within each cluster regardless of how ties are broken.
+    For every even $n_{\max}\ge 2$, the bound is sharp already for $r=3$.
+\end{theorem}
 
 aSRR fits separate coefficients in each neuron. We therefore compare
 its rotated basis with the SRR span within that neuron. The explicit
@@ -231,13 +260,13 @@ perturbation threshold is given in Appendix~\ref{app:theory-asrr-local}.
     \label{prop:theory-asrr-ties}
     Fix a block $b$ on its known nonzero support. Suppose its exact
     profiles $\mathbf Z_\star$ satisfy Lemma~\ref{lem:theory-signed-merge}
-    for the same $r$ signed input groups that SRR identifies in every
-    neuron of $b$. Let $P_\star$ project orthogonally onto their signed span.
+    for the same partition into $r$ input clusters and the same relative
+    signs that SRR identifies in every neuron of $b$. Let $P_\star$ project
+    orthogonally onto their signed span.
     For $\mathbf Z_b=\mathbf Z_\star+\mathbf E$ with $\|\mathbf E\|_F$
-    sufficiently small,
-    $\operatorname{SignedMerge}_r(\mathbf A_b)$ recovers these groups
-    and their relative signs. For every orthonormal statistical basis
-    $\mathbf U_b$ of rank $r$ and every scale $\lambda\ge0$, the
+    sufficiently small, $\operatorname{SignedMerge}_r(\mathbf A_b)$
+    recovers this partition and the relative signs. For every orthonormal
+    statistical basis $\mathbf U_b$ of rank $r$ and every scale $\lambda\ge0$, the
     orthogonal projector $P_{\mathbf B_b(\lambda)}$ onto the rotated span
     satisfies
     \begin{equation}

@@ -1,115 +1,164 @@
 \section{Preliminary}
 \label{sec:preliminary}
 
-Related prediction tasks may benefit from the same relations between
-weights even when they require different numerical values. For example,
-a group of connections may share a coefficient in each task, while its
-value changes from one task to another. Reusing this pattern constrains the
-parameters learned on a new task. Such constraints can help a predictor
-generalize from limited data and change which solutions an optimizer
-finds within a given budget. We study this form of transfer by separating
-the structure of a network from its numerical parameters. The structure
-is proposed from experience with previous tasks; its usefulness is
-judged after the numerical parameters have been learned anew.
+Related prediction tasks often share underlying regularities that
+manifest themselves differently in the observed data. In neural networks,
+such regularities can be reflected in common relationships between
+weights, even when their numerical values differ across tasks. For
+example, the weights of the same connections may share a single
+coefficient whose value is learned separately for each task. Reusing
+this pattern reduces the number of independent parameters to estimate
+on a new task. Such constraints can help a model generalize from limited
+data and influence which solution the optimizer finds within a fixed
+training budget.
+
+We study this form of transfer by distinguishing the network structure
+shared across tasks from the numerical parameters learned for each task.
+To evaluate a structure inferred from previous tasks, we fit the model
+on each new task under the constraints imposed by that structure and
+measure its performance on held-out examples.
 
 \subsection{Multi-task learning}
 \label{sec:tasks}
 
-Each task $\tau$ has a distribution $P_\tau$ over input--target
-pairs $(\mathbf x,y)$. We distinguish two levels of splitting. At the
-task level, train tasks supply the examples and fitted networks used to
-construct candidate structures, valid tasks select among them, and test
-tasks measure transfer. These tasks share input and output spaces and
-are drawn independently from a common task environment~\cite{baxter2000model}.
-Within a task, we fit its numerical parameters on its \emph{train set}
-$S_\tau^{\mathrm{train}}$. A separate \emph{valid set}
-$S_\tau^{\mathrm{valid}}$ supplies class statistics or measures performance
-during selection~\cite{finn2017model,zhou2021meta}. On a test task we
-score the fitted predictor on its \emph{test set} $S_\tau^{\mathrm{test}}$.
-Conditional on $\tau$, the original examples in these samples are
-independent draws from $P_\tau$.
-For a predictor $f$ and a loss $\ell$, the population risk
-$R_\tau(f)$ and empirical loss $\mathcal L_S(f)$ average that loss
-over the task distribution and a sample $S$, respectively.
+Let $\mathcal X$ and $\mathcal Y$ denote the input and target spaces,
+respectively. Each example consists of an input $\mathbf x\in\mathcal X$
+and a corresponding target $y\in\mathcal Y$. We characterize each
+task $\tau$ by a joint distribution
+$P_\tau$ over $\mathcal X\times\mathcal Y$. Following \citet{baxter2000model},
+we assume that tasks are drawn independently from a common distribution
+over tasks, referred to as the \emph{task environment}. Conditional on
+$\tau$, examples are drawn independently from $P_\tau$.
+
+Let $f$ denote a neural network and $\ell(f(\mathbf x),y)$ the loss
+incurred by its prediction $f(\mathbf x)$ for target $y$. Common choices
+of $\ell$ include squared error for regression and cross-entropy for
+classification. We define the \emph{population risk} $R_\tau(f)$ on
+task $\tau$ and the \emph{empirical risk} $\mathcal L_S(f)$ on a
+sample $S$ from that task as follows.
 \begin{equation}
     R_\tau(f):=\mathbb E_{(\mathbf x,y)\sim P_\tau}\ell(f(\mathbf x),y),
     \qquad
     \mathcal L_S(f):=\frac{1}{|S|}\sum_{(\mathbf x,y)\in S}\ell(f(\mathbf x),y).
     \label{eq:task-loss}
 \end{equation}
-Here, $\ell$ measures prediction error on one example, such as squared
-error for regression or cross-entropy for classification.
+
+We distinguish two levels of data splitting. At the task level, we use
+\emph{train tasks} to construct candidate network structures,
+\emph{valid tasks} to select among them, and \emph{test tasks} to
+evaluate transfer.
+
+Our goal is to identify structural constraints that capture regularities
+shared across the train tasks. While these constraints are common to all
+tasks, each task $\tau$ has its own neural network $f_\tau$, whose
+numerical parameters are fitted on the corresponding \emph{train set}
+$S_\tau^{\mathrm{train}}$.
+
+The next step is to determine which of these structures best generalizes
+to new tasks. For each candidate, we hold the structure fixed and fit the
+numerical parameters of the network separately on the train set
+$S_\tau^{\mathrm{train}}$ of each valid task $\tau$. We then evaluate
+the fitted networks on the corresponding \emph{valid sets}
+$S_\tau^{\mathrm{valid}}$ and select the structure with the best average
+performance across valid tasks.
+
+Finally, we assess how well the selected structure transfers to test
+tasks. Keeping this structure fixed, we fit the numerical parameters on
+the train set $S_\tau^{\mathrm{train}}$ of each test task $\tau$ and
+evaluate the resulting network on its \emph{test set}
+$S_\tau^{\mathrm{test}}$.
 
 \subsection{Network structure}
 \label{sec:network-structure}
 
-We distinguish structural constraints shared across tasks from
-task-specific numerical values.
 A network structure specifies which connections are permitted and which
-weights share a trainable parameter. Let $P$ be the number of constrained
-positions, indexed by $p=1,\ldots,P$ across any number of layers.
-When describing a single task, we omit its index $\tau$ from its
-weights, code values and predictor. We restore it when comparing tasks.
+weights share a trainable coefficient. Let $P$ denote the number of
+weights subject to these constraints. We enumerate them in the same
+order across all tasks and denote the weight at position $p$ by $w_p$,
+where $p=1,\ldots,P$. We omit the task index $\tau$ when considering
+a single task.
 
-We encode the constraints using an \emph{indexator}, an integer vector
-$\mathbf I=(I_p)_{p=1}^P$ whose entries are labels in $\{0,\ldots,K\}$.
-The label at each position selects a weight from the task's
-\emph{codebook} $\mathbf C=(C_0,\ldots,C_K)^{\mathsf T}$.
+Following \citet{han2016deep} and \citet{cardinaux2018iteratively},
+we represent weight sharing by assigning each weight an index into a
+table of numerical values called a \emph{codebook}. Let $K$ denote the
+number of positive indices available for weight assignment. Each task
+has its own codebook $\mathbf C=(C_0,\ldots,C_K)^{\mathsf T}\in\mathbb R^{K+1}$,
+where $C_0$ is reserved for absent connections. The assignments are
+shared across tasks and encoded by an \emph{assignment vector}
+$\mathbf a=(a_1,\ldots,a_P)^{\mathsf T}\in\{0,\ldots,K\}^P$.
+The corresponding weights are given by
 \begin{equation}
-    w_p=C_{I_p},\qquad C_0=0.
-    \label{eq:indexator-weights}
+    w_p=C_{a_p},\qquad C_0=0.
+    \label{eq:assignment-weights}
 \end{equation}
-Under this rule, $I_p=0$ removes a connection, while $I_p=I_q>0$
-requires the corresponding weights to remain equal throughout
-training~\cite{yeh2022equivariance}.
-Varying the code values in~\eqref{eq:indexator-weights} gives all
-admissible weights. Positive labels name the groups, so they can be
-renamed together with their codes. Distinct groups have independent
-parameters even if their fitted values coincide on a task.
+Under this parameterization, $a_p=0$ removes the corresponding
+connection, while $a_p=a_q>0$ ensures that the two weights remain
+equal throughout training. Even when $a_p\ne a_q$, the corresponding
+weights $w_p$ and $w_q$ may coincide on a particular task.
 
-Write $\mathcal F_{\mathbf I}$ for the class of predictors obtained
-by varying the codebook and all unconstrained parameters while holding
-$\mathbf I$ fixed. Each fitting attempt initializes these numerical
-parameters afresh and optimizes them on the task's training sample.
+Let $\mathcal C$ denote the set of admissible codebooks. Under ordinary
+weight sharing, $C_0$ is fixed at zero, while the remaining coefficients
+$C_1,\ldots,C_K$ vary independently, giving
+\[
+    \mathcal C=\{0\}\times\mathbb R^K.
+\]
+Additional constraints on the codebook allow us to express more general
+relationships between weights, such as sharing a coefficient with
+opposite signs.
 
-\subsection{Problem formulation}
+Let $\Theta$ denote the space of the remaining network parameters,
+including unconstrained weights and biases. We denote by
+$f_{\mathbf a,\mathbf C,\boldsymbol\theta}$
+the neural network whose weights are given by~\eqref{eq:assignment-weights}
+and whose remaining parameters are $\boldsymbol\theta\in\Theta$.
+For a fixed assignment vector $\mathbf a$, the corresponding class
+of models is
+\[
+    \mathcal F_{\mathbf a}
+    :=\left\{f_{\mathbf a,\mathbf C,\boldsymbol\theta}
+        \;\middle|\; \mathbf C\in\mathcal C,\;
+        \boldsymbol\theta\in\Theta\right\}.
+\]
+
+\subsection{Problem statement}
 \label{sec:problem-formulation}
 
-Let $\mathcal{I}_K:=\{0,\ldots,K\}^{P}$ denote the set of indexators.
+Let $\mathcal A_K:=\{0,\ldots,K\}^{P}$ denote the set of assignment vectors.
 
-For a fixed indexator $\mathbf I$, its optimal
-risk~\cite[Eq.~(6)]{baxter2000model} on task $\tau$ is
+For a fixed assignment vector $\mathbf a$, we define the optimal risk
+on task $\tau$ as
 \begin{equation}
-    R_\tau^\star(\mathbf I):=\inf_{f\in\mathcal F_{\mathbf I}}R_\tau(f).
+    R_\tau^\star(\mathbf a):=\inf_{f\in\mathcal F_{\mathbf a}}R_\tau(f).
     \label{eq:optimal-task-risk}
 \end{equation}
 The infimum optimizes task-specific numerical parameters with respect
-to the true task distribution, giving an ideal measure of the
-predictive capacity of $\mathbf{I}$. Generalization from finite training
-samples and numerical convergence also depend on the fitting procedure.
+to the true task distribution.
 
-We choose an indexator to minimize the expected optimal risk on a
-new task drawn from the same environment.
+Following \citet[Eq.~(6)]{baxter2000model}, we seek an assignment vector
+that minimizes the expected optimal risk on a new task drawn from the
+same environment.
 \begin{equation}
-    \mathbf I^\star
-    \in\operatorname*{arg\,min}_{\mathbf I\in\mathcal I_K}
-    \mathbb E_\tau R_\tau^\star(\mathbf I).
+    \mathbf a^\star
+    \in\operatorname*{arg\,min}_{\mathbf a\in\mathcal A_K}
+    \mathbb E_\tau R_\tau^\star(\mathbf a).
     \label{eq:optimal-structure}
 \end{equation}
+Equation~\eqref{eq:optimal-structure} characterizes the predictive
+capacity of a structure under optimal fitting. With limited training
+data and a fixed optimization budget, however, a more restrictive
+structure may generalize better even if its optimal risk is higher.
 
-With $T$ train tasks, the corresponding ideal empirical objective
-averages the best training loss on each task under a fixed indexator.
-\begin{equation}
-    \widehat{\mathbf I}\in\operatorname*{arg\,min}_{\mathbf I\in\mathcal I_K}
-        \frac1T\sum_{\tau=1}^T
-        \inf_{f\in\mathcal F_{\mathbf I}}\mathcal L_{S_\tau^{\mathrm{train}}}(f).
-    \label{eq:structure-learning}
-\end{equation}
+The objective in~\eqref{eq:optimal-structure} depends on the unknown
+distribution over tasks and the data distribution within each task.
+In practice, we construct a finite set of candidate structures from the
+train tasks and compare them under a fixed training budget.
+We select the structure that
+achieves the best average performance on valid tasks after fitting the
+numerical parameters separately for each task, as described in
+Section~\ref{sec:method-selection}.
 
-On each new task the corresponding fitting objective is
-$\inf_{f\in\mathcal F_{\widehat{\mathbf I}}}\mathcal L_{S^{\mathrm{train}}}(f)$.
-Each task has its own numerical parameters, so these optima can be
-averaged over new tasks. Section~\ref{sec:method-selection} gives
-the selection rule based on valid loss after fitting with a
-finite bank and a numerical solver. We measure final transfer on the
-test samples.
+Once the structure has been selected, learning a new task reduces to
+estimating the numerical parameters of the network subject to the
+learned structural constraints. We assess how well these constraints
+transfer to new tasks by averaging the performance of the fitted
+networks on their respective test sets.

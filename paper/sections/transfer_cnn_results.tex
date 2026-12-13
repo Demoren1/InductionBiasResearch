@@ -2,10 +2,10 @@ We apply aSRR to the CNN architectures used for the corresponding
 augmented benchmarks of \citet{zhou2021meta}. We extract signed, rotated
 bases from ordinary CNNs fitted on train tasks. Each basis is shared by
 four output filters within a convolution. The classifier also uses a
-shared basis. The Omniglot layouts share the signed groups and rotation
+shared basis. The Omniglot layouts share the signed weight ties and rotation
 directions. We build separate bases for the two miniImageNet architectures,
 with separate bases for blocks of 16 input channels in the wider layers.
-Each basis bank uses 144 train tasks with five clean support images per
+Each basis bank uses 144 train tasks with five clean train images per
 class and four initialized fits per task.
 
 We compare the original rotation scale $\lambda=0.5$ in
@@ -15,17 +15,17 @@ $\lambda=0.375$ for 5-way and $\lambda=1$ for 20-way episodes. Both
 miniImageNet layouts select $\lambda=1$. At each scale, both aSRR
 variants use the same frozen bases during meta-training.
 
-For aSRR (Alg.~\ref{alg:asrr}), the outer loss on transformed queries
-learns the initial coefficients and SGD rates through one adaptation step
-on clean support images. The learned-metric variant uses the same
-support and query views and learns a dense initialization for the adapted
+For aSRR (Alg.~\ref{alg:asrr}), we learn the initial coefficients and SGD
+rates by differentiating the loss on transformed valid images through one
+adaptation step on clean train images. The learned-metric variant uses
+the same image views and learns a dense initialization for the adapted
 layers as described in Section~\ref{sec:method-metric}.
 
 We train for 60,000 outer updates and select checkpoints on validation
 episodes. At test time we adapt for three SGD steps on one or five clean
-images per class. Table~\ref{tab:cnn-benchmarks} reports the highest
+train images per class. Table~\ref{tab:cnn-benchmarks} reports the highest
 observed test accuracy across the completed runs for each aSRR variant
-and episode layout. All results are on transformed queries. The baseline
+and episode layout. All results use transformed test images. The baseline
 results are from \citet{zhou2021meta}.
 
 \begin{table}[htbp]

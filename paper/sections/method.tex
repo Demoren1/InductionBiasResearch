@@ -1,178 +1,326 @@
 \section{Method}
 \label{sec:method}
 
-Sign--Ratio Recovery (SRR, Algorithm~\ref{alg:srr}) uses within-neuron
-weight ratios to recover sharing groups when weights on the train tasks are known exactly.
-Approximate Sign--Ratio Recovery (aSRR, Algorithm~\ref{alg:asrr})
-uses fitted Dense networks and examples from train tasks to learn how weights
-can change together on a new task. We select its settings by refitting
-coefficients on valid tasks at a fixed budget.
+To construct candidate structures for the problem formulated in
+Section~\ref{sec:problem-formulation}, we look for relationships between
+weights that persist across train tasks. We first consider the case of
+exact weight sharing. In Section~\ref{sec:method-srr}, we introduce
+Sign--Ratio Recovery (SRR), which uses ratios of incoming weights within
+each neuron and relative signs across tasks to infer the assignment
+vector $\mathbf a$.
+
+In networks fitted on finite samples, these relationships may hold only
+approximately. We therefore introduce a greedy procedure that identifies
+weights with similar profiles across tasks up to a fixed relative sign
+(Section~\ref{sec:method-signed-merge}). Approximate Sign--Ratio Recovery
+(aSRR, Section~\ref{sec:method-asrr}) uses these relationships to
+construct a shared basis and relaxes the resulting constraints using
+labeled examples while keeping the number of coefficients fixed.
+
+Section~\ref{sec:method-selection} describes how we select the basis and
+optimizer settings on valid tasks. Finally, Section~\ref{sec:method-metric}
+introduces an extension that learns to adjust the direction and magnitude
+of weight updates during adaptation to new tasks.
 
 \subsection{Sign--Ratio Recovery (SRR)}
 \label{sec:method-srr}
 
-SRR takes aligned weight matrices $\mathbf W_\tau\in\mathbb R^{D\times H}$
-from $T\ge1$ train tasks, where $D$ counts inputs and $H$ counts neurons
-with at least one nonzero incoming weight. SRR uses only nonzero weights
-and assumes they occupy the same set of indices on every task,
+Two weights that share a coefficient may have different magnitudes if
+they belong to different neurons. In a ReLU network, multiplying all
+incoming weights and the bias of a neuron by a positive factor and
+dividing its outgoing weights by the same factor preserves the network
+output (\citet[Sec.~2.3]{stock2022embedding}). Consequently, the same
+network function admits different numerical representations of its
+weights.
+
+The ratios of incoming weights within a neuron, however, remain unchanged
+under such rescaling. SRR exploits this property to identify shared
+coefficients without estimating the individual neuron scales.
+
+\paragraph*{Observation model.}
+Consider a layer with $D$ inputs and $H$ neurons in networks fitted on
+$T\geq 1$ train tasks. For each task $\tau$, let
+$\mathbf W_\tau\in\mathbb R^{D\times H}$ denote the corresponding
+weight matrix. We assume that the matrices are aligned across tasks,
+so that corresponding rows and columns refer to the same inputs and
+neurons, respectively.
+
+We consider neurons with at least one nonzero incoming weight and assume
+that the positions of nonzero weights are common to all tasks. We denote
+this set of positions by
 \[
-    \mathcal E=\{(i,h)\mid(\mathbf W_\tau)_{ih}\ne 0\}
-    \subseteq\{1,\ldots,D\}\times\{1,\ldots,H\}.
+    \mathcal E=\{(i,h)\mid(\mathbf W_\tau)_{ih}\ne 0\}.
 \]
-For $p=(i,h)\in\mathcal E$, write
-$w_{\tau,p}=(\mathbf W_\tau)_{ih}$ and $h(p)=h$ for its neuron.
+For each position $p=(i,h)\in\mathcal E$, we write
+$w_{\tau,p}=(\mathbf W_\tau)_{ih}$ for the corresponding weight and
+$h(p)=h$ for the neuron to which it belongs.
 
-The signed indexator assigns a group $g(p)$ and a sign
-$\sigma_p\in\{-1,1\}$ to each weight at index $p$.
-Let $m$ denote the number of groups.
-In the lookup of~\eqref{eq:indexator-weights},
-group $j$ uses labels $j$ and $m+j$ for signs $+1$ and $-1$, with
-values $c_j$ and $-c_j$, respectively. The indexator assigns label zero
-outside $\mathcal E$.
+\paragraph*{Signed weight sharing.}
+We now consider the extension of weight sharing introduced in
+Section~\ref{sec:network-structure} in which two weights may share a
+coefficient with either the same or opposite signs. We refer to the
+$m$ independent coefficients as \emph{codes}. Each code appears in
+the codebook with both signs, giving $K=2m$ and
+\[
+    \mathcal C=
+    \left\{(0,c_1,\ldots,c_m,-c_1,\ldots,-c_m)^{\mathsf T}
+        \;\middle|\; \mathbf c\in\mathbb R^m\right\}.
+\]
+For each position $p\in\mathcal E$, the assignment vector $\mathbf a$
+determines which code $g(p)\in\{1,\ldots,m\}$ is used and with which
+sign $\sigma_p\in\{-1,1\}$. In terms of~\eqref{eq:assignment-weights},
+the corresponding assignment is
+\[
+    a_p=
+    \begin{cases}
+        g(p),   & \sigma_p=1,\\
+        m+g(p), & \sigma_p=-1.
+    \end{cases}
+\]
+We set $a_p=0$ for positions outside $\mathcal E$.
 
-The grouping and signs are shared across tasks. Each task has its own
-nonzero code values $c_j$ and positive column scales $s_h$. Suppressing
-the task index, the observation model is
+The mapping $g$ partitions the weight positions according to which
+coefficients they share. Both this partition and the assigned signs
+remain fixed across tasks, while the numerical values of the codes
+are learned separately for each task.
+
+To account for neuron rescaling, we associate each neuron $h$ with a
+positive scale $s_{\tau,h}$ on task $\tau$. Assuming nonzero code
+values, the observed weights satisfy
 \begin{equation}
-    w_p=\frac{C_{I_p}}{s_h}=\frac{\sigma_p c_{g(p)}}{s_h}.
+    w_{\tau,p}
+    =\frac{C_{\tau,a_p}}{s_{\tau,h(p)}}
+    =\frac{\sigma_p c_{\tau,g(p)}}{s_{\tau,h(p)}}.
     \label{eq:theory-observation}
 \end{equation}
-Such scales arise in ReLU networks because multiplying a neuron's
-incoming weights and bias by a positive factor and dividing its
-outgoing weights by the same factor preserves the
-predictor~\cite[Sec.~2.3]{stock2022embedding}.
 
-Fix a column $h$. For $p=(i,h)$ and $q=(j,h)$ in $\mathcal E$ with
-$i\ne j$, define the log-ratio vector
+\paragraph*{Within-neuron weight ratios.}
+Consider two distinct weights at positions $p,q\in\mathcal E$ belonging
+to the same neuron. Since both weights have the same scale, taking
+their ratio eliminates this unknown factor. We collect the logarithms
+of their magnitude ratios across all train tasks into a vector
 \begin{equation}
-    \mathbf r_{pq}
-    :=\bigl(\log|w_{\tau,p}/w_{\tau,q}|\bigr)_{\tau=1}^T .
+    \begin{aligned}
+        \mathbf r_{pq}
+        &:=\left(\log\left|\frac{w_{\tau,p}}{w_{\tau,q}}\right|\right)_{\tau=1}^T\\
+        &=\left(\log\left|\frac{c_{\tau,g(p)}}{c_{\tau,g(q)}}\right|\right)_{\tau=1}^T.
+    \end{aligned}
     \label{eq:method-srr-ratio}
 \end{equation}
-On task $\tau$, the common scale cancels, giving
-$\log|c_{\tau,g(p)}/c_{\tau,g(q)}|$.
-Two neurons using the same ordered pair of codes give the same vector.
+Equation~\eqref{eq:method-srr-ratio} has two immediate consequences.
+First, whenever two weights within a neuron share a
+code, their magnitudes are equal on every task, yielding
+$\mathbf r_{pq}=\mathbf 0$. Second, two pairs of weights that use the
+same ordered pair of codes have identical log-ratio vectors, even when
+the pairs belong to different neurons.
 
-Under the conditions of Theorem~\ref{thm:theory-pair-recovery},
-Algorithm~\ref{alg:srr} recovers the signed indexator from these
-ratios and the weight signs, up to group renaming and an overall sign
-choice for each group. It proposes placing $p$ and $q$ in the same
-group when $\mathbf r_{pq}=\mathbf0$. If distinct pairs have
-$\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf0$, it proposes joining $p$
-with $u$ and $q$ with $v$. The algorithm adds a proposal's edges to
-the graph on $\mathcal E$ when each proposed join has a constant
-relative sign across tasks. The connected components give the groups
-and determine $m$, counting each isolated weight as its own group.
-Within each group, the algorithm uses the first task to assign signs
-relative to a representative.
+These properties allow us to identify potential weight-sharing
+relationships both within and across neurons.
+
+\paragraph*{Recovering the assignment vector.}
+SRR (Algorithm~\ref{alg:srr}) uses the two properties of
+Equation~\eqref{eq:method-srr-ratio} to identify weights that may share
+a code. If $\mathbf r_{pq}=\mathbf 0$, the algorithm proposes assigning
+positions $p$ and $q$ to the same code. If two distinct ordered pairs
+satisfy $\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf 0$, it proposes two
+ties, one between the numerator weights at positions $p$ and $u$ and
+the other between the denominator weights at positions $q$ and $v$.
+
+Since the assigned signs are shared across tasks, two weights that
+share a code must either agree in sign on every task or have opposite
+signs on every task. SRR accepts a proposal only if all its proposed
+ties satisfy this condition.
+
+Both proposed ties in Figure~\ref{fig:srr-sign-pairs} pass this check.
+The diagonal weights change sign together between tasks, while the
+off-diagonal weights have opposite signs on both tasks.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{srr_sign_pairs.pdf}
+    \caption{\textbf{Recovery of a shared weight structure from two train tasks.}
+        The log-ratio vectors match when the numerator is the top weight
+        in the first column and the bottom weight in the second.
+        Each entry of the sign matrix contains the signs of the corresponding
+        weight on the first and second tasks. Colors indicate the recovered
+        codes. The resulting sharing pattern is shown before neuron rescaling.}
+    \label{fig:srr-sign-pairs}
+\end{figure}
+
+To combine the accepted ties, SRR constructs an undirected graph whose
+vertices correspond to weight positions in $\mathcal E$ and whose edges
+represent accepted ties. Each connected component, including an isolated
+vertex, defines one code. The number of connected components therefore
+determines $m$.
+
+Within each component, SRR chooses a reference position and assigns it
+a positive sign. The signs of the remaining positions are determined
+relative to this reference using the weights from the first train task.
+
+Under the conditions of Theorem~\ref{thm:theory-pair-recovery}, SRR
+recovers the signed assignment vector $\mathbf a$ up to a permutation
+of the code labels and an overall sign choice for each code.
+
+We use $\mathrm{Consistent}(p,q)$ to indicate whether the relative sign
+$\operatorname{sign}(w_{\tau,p}w_{\tau,q})$ remains constant across all
+train tasks.
 
 \begin{algorithm}[H]
     \small
     \DontPrintSemicolon
     \SetAlgoNoEnd
+    \SetKwComment{SRRStage}{}{}
+    \SetCommentSty{textit}
     \caption{Sign--Ratio Recovery (SRR)}
     \label{alg:srr}
-    \KwIn{Aligned weights $w_{\tau,p}$ for $T$ train tasks at the common
-        indices $p\in\mathcal E$, with neurons $h(p)$.}
-    \KwOut{A signed indexator $\mathbf I$ and the number of groups $m$.}
-    $\mathbf r_{pq}\gets(\log|w_{\tau,p}/w_{\tau,q}|)_{\tau=1}^T
-        \quad(p,q\in\mathcal E,\ p\ne q,\ h(p)=h(q))$\;
-    $\mathcal A\gets\bigl\{\{(p,q)\}:\mathbf r_{pq}=\mathbf0\bigr\}$\;
-    $\mathcal A\gets\mathcal A\cup
-        \bigl\{\{(p,u),(q,v)\}:\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf0,\,
-        (p,q)\ne(u,v)\bigr\}$\;
-    $\mathcal J\gets\varnothing$\;
-    \ForEach{$A\in\mathcal A$}{
-        \If{$\operatorname{sign}(w_{\tau,a}w_{\tau,b})$ is constant in $\tau$
-            for every $(a,b)\in A$}{
-            $\mathcal J\gets\mathcal J\cup A$\;
+    \KwIn{Aligned weight matrices $\mathbf W_1,\ldots,\mathbf W_T$
+        with common nonzero weight positions $\mathcal E$.}
+    \KwOut{A signed assignment vector $\mathbf a$ and the number of codes $m$.}
+    Initialize an undirected graph $\Gamma$ with vertices $\mathcal E$ and no edges\;
+    $\mathcal P\gets\{(p,q)\in\mathcal E^2\mid p\ne q,\ h(p)=h(q)\}$\;
+    Compute $\mathbf r_{pq}$ for each $(p,q)\in\mathcal P$ using~\eqref{eq:method-srr-ratio}\;
+    \smallskip
+    \SRRStage{Identify weights sharing a code within a neuron}
+    \ForEach{$(p,q)\in\mathcal P$ with $\mathbf r_{pq}=\mathbf 0$}{
+        \If{$\mathrm{Consistent}(p,q)$}{
+            Add edge $\{p,q\}$ to $\Gamma$\;
         }
     }
-    Build the undirected graph $\Gamma=(\mathcal E,\mathcal J)$\;
+    \smallskip
+    \SRRStage{Identify shared codes from matching weight ratios}
+    \ForEach{distinct $(p,q),(u,v)\in\mathcal P$ with
+        $\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf 0$}{
+        \If{$\mathrm{Consistent}(p,u)$ \textbf{and} $\mathrm{Consistent}(q,v)$}{
+            Add edges $\{p,u\}$ and $\{q,v\}$ to $\Gamma$, ignoring self-loops\;
+        }
+    }
+    \smallskip
+    \SRRStage{Recover the signed assignment vector}
     $(\mathcal E_1,\ldots,\mathcal E_m)\gets$ connected components of $\Gamma$\;
-    $\mathbf I\gets\mathbf0$ \tcp*[r]{label zero outside $\mathcal E$}
-    \ForEach{component $\mathcal E_j$ of $\Gamma$}{
+    $\mathbf a\gets\mathbf 0$\;
+    \ForEach{component $\mathcal E_j$}{
         Choose a representative $p_0\in\mathcal E_j$\;
         \ForEach{$p\in\mathcal E_j$}{
-            $I_p\gets
+            $a_p\gets
             \begin{cases}
                 j,   & w_{1,p}w_{1,p_0}>0, \\
                 m+j, & w_{1,p}w_{1,p_0}<0
             \end{cases}$\;
         }
     }
-    \Return $(\mathbf I,m)$\;
+    \Return $(\mathbf a,m)$\;
 \end{algorithm}
 
 \subsection{Greedy signed merging}
 \label{sec:method-signed-merge}
 
-Let $M\in\mathbb R^{d\times d}$ be a symmetric score matrix indexed by
-the $d$ weight positions of a neuron. For distinct positions $i$ and $j$,
-the magnitude of $M_{ij}$ measures the strength of the evidence for
-assigning their weights to the same code. Positive scores favor equal
-signs and negative scores favor opposite signs. Given $M$ and a budget
-of $r$ codes, Algorithm~\ref{alg:signed-merge} builds an indexator that
-assigns each weight a code and a sign. Section~\ref{sec:method-asrr}
-describes how aSRR constructs its score matrices.
+SRR can miss a shared coefficient if two incoming weights of the same
+neuron differ even slightly in magnitude on a single train task. To
+accommodate such deviations in networks fitted on finite samples, we
+seek weights whose values across tasks are similar up to a fixed
+relative sign. Consider a neuron with $d\leq D$ permitted incoming
+connections. Given a budget of $r$ independent coefficients, where
+$1\leq r\leq d$, we progressively merge the corresponding weight
+positions into $r$ clusters.
+Figure~\ref{fig:srr-weight-noise} illustrates the sensitivity of SRR to
+deviations from exact weight sharing and shows how increasing the
+number of train tasks improves the robustness of greedy signed merging.
 
-Let $E$ be the set of weight positions in group $j$. The weight at
-each $i\in E$ is $\sigma_i c_j$, where $c_j$ is the code value for
-group $j$ and $\sigma_i\in\{-1,1\}$ is the sign assigned to position
-$i$. We define the score of group $E$ as
+\paragraph*{Signed clusters.}
+A \emph{cluster} $E$ consists of weight positions sharing a single
+coefficient $c_j$, so that $w_i=\sigma_i c_j$ for each $i\in E$, where
+$\sigma_i\in\{-1,1\}$.
+
+To determine which weights should share a coefficient, we introduce a
+symmetric score matrix $\mathbf M\in\mathbb R^{d\times d}$. For distinct
+positions $i$ and $k$, a positive $M_{ik}$ favors equal signs and a
+negative $M_{ik}$ favors opposite signs. Section~\ref{sec:method-asrr}
+describes how aSRR constructs this matrix from fitted weights.
+
+Multiplying each pairwise score by $\sigma_i\sigma_k$ rewards agreement
+between the assigned relative signs and the observed relationships.
+Aggregating these scores and normalizing by the cluster size gives
 \[
-    \frac{1}{|E|}\sum_{i,k\in E}\sigma_i M_{ik}\sigma_k.
+    \operatorname{score}(E)
+    =\frac{1}{|E|}\sum_{i,k\in E}\sigma_i M_{ik}\sigma_k.
 \]
-We can also write the score as the quadratic form
-$\mathbf u_E^{\mathsf T}M\mathbf u_E$, where the unit vector
-$\mathbf u_E$ has entries $\sigma_i/\sqrt{|E|}$ for $i\in E$ and zero
-elsewhere.
+We seek a partition and an assignment of signs that maximize the total
+score of the $r$ clusters.
 
-For any partition of the weights into signed groups, we represent the
-indexator by a matrix $\mathbf B_g$ whose columns are the unit vectors
-$\mathbf u_E$ of its groups. The single nonzero entry in row $i$ lies
-in the column of the group containing weight $i$ and carries its
-assigned sign. Multiplying $\mathbf B_g$ by a vector with one coefficient
-per group gives the neuron's weight column.
-
-The matrix $\mathbf B_g\mathbf B_g^{\mathsf T}$ expresses the signed
-indexator in terms of pairs of weights. Its $(i,k)$ entry equals
-$\sigma_i\sigma_k/|E|$ when both weights belong to group $E$, and zero
-when they belong to different groups. The squared error of approximating
-$M$ by this matrix is
+\paragraph*{Signed basis.}
+Each cluster defines a direction along which its weights vary together
+as their shared coefficient changes. We represent this direction by a
+unit vector $\mathbf u_E\in\mathbb R^d$ with entries
 \[
-    \lVert M-\mathbf B_g\mathbf B_g^{\mathsf T}\rVert_F^2
-        =\lVert M\rVert_F^2+\lVert\mathbf B_g\mathbf B_g^{\mathsf T}\rVert_F^2
-        -2\sum_E\mathbf u_E^{\mathsf T}M\mathbf u_E.
+    (\mathbf u_E)_i=
+    \begin{cases}
+        \displaystyle\frac{\sigma_i}{\sqrt{|E|}}, & i\in E,\\[6pt]
+        0, & i\notin E.
+    \end{cases}
 \]
-The second term on the right equals the number of groups because
-their directions are orthonormal. The sum in the last term is the
-total score of the partition. Thus, for a fixed number of groups,
-maximizing the total score minimizes the squared error of approximating $M$.
+The cluster score can then be written as the quadratic form
+$\operatorname{score}(E)=\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E$.
 
-To score the union of two groups $E$ and $E'$, we keep the signs in
-$E$ and either keep the signs in $E'$ ($s=1$) or reverse them together
-($s=-1$). The unit vector of the merged group is
+For a partition $g$ into clusters $E_1,\ldots,E_r$, these vectors form
+the columns of the \emph{signed basis} $\mathbf B_g\in\mathbb R^{d\times r}$.
+Since the clusters are disjoint, the columns are orthonormal. The
+position and sign of the single nonzero entry in each row specify the
+corresponding code and its assigned sign.
+
+Normalizing the basis vectors preserves the weight-sharing constraints
+and only rescales the coefficients, giving
+\[
+    \mathbf w=\mathbf B_g\widetilde{\mathbf c},
+    \qquad
+    \widetilde c_j=\sqrt{|E_j|}\,c_j.
+\]
+
+The orthogonal projector $\mathbf B_g\mathbf B_g^{\mathsf T}$ expresses
+the relationships imposed by the signed partition in terms of pairs of
+weights. Its $(i,k)$ entry equals $\sigma_i\sigma_k/|E|$ when both
+weights belong to the same cluster $E$, and zero otherwise.
+
+We can therefore assess how well the partition represents the observed
+relationships by measuring the squared Frobenius distance between
+$\mathbf M$ and this projector,
+\[
+    \begin{aligned}
+        \bigl\|\mathbf M-\mathbf B_g\mathbf B_g^{\mathsf T}\bigr\|_F^2
+        ={}&\|\mathbf M\|_F^2
+            +\bigl\|\mathbf B_g\mathbf B_g^{\mathsf T}\bigr\|_F^2\\
+        &-2\sum_E\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E\\
+        ={}&\|\mathbf M\|_F^2+r-2\sum_E\operatorname{score}(E).
+    \end{aligned}
+\]
+The second equality follows from the orthonormality of the $r$ basis
+vectors. Thus, for a fixed number of clusters, maximizing the total
+score is equivalent to finding a signed partition whose projector best
+approximates $\mathbf M$ in the Frobenius norm.
+
+\paragraph*{Greedy merging.}
+Algorithm~\ref{alg:signed-merge} starts with one cluster per weight and
+all signs initialized to $+1$. Each merge preserves the relative signs
+within both clusters. When merging $E$ and $E'$, we keep the signs in
+$E$ fixed and either preserve ($s=1$) or reverse ($s=-1$) all signs in
+$E'$. The unit vector of the merged cluster is
 \[
     \mathbf u_s=
         \frac{\sqrt{|E|}\,\mathbf u_E+s\sqrt{|E'|}\,\mathbf u_{E'}}
         {\sqrt{|E|+|E'|}}.
 \]
-The score of the merged group is $\mathbf u_s^{\mathsf T}M\mathbf u_s$.
-
-Initially, the partition $\mathcal P$ has one group per weight, each
-with sign $+1$. A candidate merge replaces the scores of its two
-groups with the score of their union, giving the change
+The score of the merged cluster replaces the two original scores,
+giving the change
 \begin{equation}
-    \Delta_s(E,E')=\mathbf u_s^{\mathsf T}M\mathbf u_s
-        -\mathbf u_E^{\mathsf T}M\mathbf u_E
-        -\mathbf u_{E'}^{\mathsf T}M\mathbf u_{E'}.
+    \Delta_s(E,E')=\mathbf u_s^{\mathsf T}\mathbf M\mathbf u_s
+        -\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E
+        -\mathbf u_{E'}^{\mathsf T}\mathbf M\mathbf u_{E'}.
     \label{eq:asrr-merge}
 \end{equation}
-At each step we evaluate $\Delta_s(E,E')$ for every pair of current
-groups and both values of $s$. We merge the pair that attains the
-largest $\Delta_s(E,E')$, multiplying the signs in $E'$ by the
-corresponding $s$. We stop when $r$ groups remain.
+At each step, we evaluate both sign choices for every pair of clusters
+and select the merge with the largest $\Delta_s(E,E')$. If all candidate
+merges decrease the total score, we choose the one with the smallest
+decrease. Once $r$ clusters remain, their unit vectors form the signed
+basis $\mathbf B_g$.
 
 \begin{algorithm}[H]
     \small
@@ -180,17 +328,20 @@ corresponding $s$. We stop when $r$ groups remain.
     \SetAlgoNoEnd
     \caption{Greedy signed merging}
     \label{alg:signed-merge}
-    \KwIn{Symmetric $M\in\mathbb R^{d\times d}$ and group count $r$.}
-    \KwOut{Signed group basis $\mathbf B_g\in\mathbb R^{d\times r}$.}
-    $\mathcal P\gets\{\{i\}:1\le i\le d\},\qquad
+    \KwIn{A symmetric score matrix $\mathbf M\in\mathbb R^{d\times d}$
+        and a target number of clusters $r$.}
+    \KwOut{A signed basis $\mathbf B_g\in\mathbb R^{d\times r}$.}
+    $\mathcal P\gets\{\{i\}\mid 1\leq i\leq d\},\qquad
         \mathbf u_{\{i\}}\gets\mathbf e_i$\;
     \While{$|\mathcal P|>r$}{
-        $(E,E',s)\gets\arg\max_{E,E'\in\mathcal P,\,\min E<\min E',\,
-            s\in\{-1,1\}}\Delta_s(E,E')$\;
+        $\displaystyle(E,E',s)\gets
+            \operatorname*{arg\,max}_{\substack{E,E'\in\mathcal P,\ \min E<\min E'\\
+                s\in\{-1,1\}}}\Delta_s(E,E')$\;
         $\mathbf u_{E\cup E'}\gets\mathbf u_s$\;
         $\mathcal P\gets(\mathcal P\setminus\{E,E'\})\cup\{E\cup E'\}$\;
     }
-    \Return $[\mathbf u_E]_{E\in\mathcal P}$ in order of smallest index\;
+    \Return $[\mathbf u_E]_{E\in\mathcal P}$ in increasing order of the smallest
+        index in each cluster\;
 \end{algorithm}
 
 \subsection{Approximate Sign--Ratio Recovery (aSRR)}
@@ -201,7 +352,7 @@ even one train task. Stochastic training on finite samples can produce
 such a discrepancy even when the two connections share a coefficient in
 the underlying model. The tasks themselves may also differ in structure,
 so a tie that holds exactly in one task may hold only approximately in
-another. In aSRR (Algorithm~\ref{alg:asrr}), we first group weights
+another. In aSRR (Algorithm~\ref{alg:asrr}), we first tie weights
 whose profiles across train tasks are close up to a consistent sign.
 We then relax these ties by rotating the signed basis toward directions
 that consistently distinguish classes in the train tasks. Blocks whose
@@ -225,7 +376,7 @@ coefficient budget stays fixed.
     $(\overline{\mathbf W}_\tau)_\tau\gets$ align and average $\mathbf X_{\tau s}$
         within each task, then align the task averages\;
     \For{$b\in\mathcal B$}{
-        $\mathbf Z_b\gets[\,(\overline{\mathbf W}_\tau)_{I_b,h}\,]_{\tau,\,h\in b},
+        $\mathbf Z_b\gets[\,(\overline{\mathbf W}_\tau)_{J_b,h}\,]_{\tau,\,h\in b},
          \qquad \mathbf A_b\gets
             \dfrac{\mathbf Z_b\mathbf Z_b^{\mathsf T}}{\lVert\mathbf Z_b\mathbf Z_b^{\mathsf T}\rVert_F}$\;
         $\mathbf G_b\gets\operatorname{SignedMerge}_r(\mathbf A_b),
@@ -256,7 +407,7 @@ coefficient budget stays fixed.
 
 \paragraph*{Signed basis.}
 We represent the layer weights in a basis shared across tasks. Its
-signed form plays the role of the indexator in
+signed form represents the assignment vector from
 Section~\ref{sec:method-signed-merge}. It fixes which weights share a
 coefficient and with what relative sign, while each task learns its own
 coefficient values. Stacking the $P$ permitted entries of the weight
@@ -274,14 +425,14 @@ split each aligned list of neurons with identical inputs into equal
 consecutive \emph{blocks}. Each neuron $h$ uses the basis of its block
 $b(h)$ with its own coefficients,
 giving one diagonal copy per neuron. To build the weight profiles, we
-take the $d_b$ common input rows $I_b$ and neuron columns $b$ from each
+take the $d_b$ common input rows $J_b$ and neuron columns $b$ from each
 task mean and place the submatrices side by side, giving
 \[
     \mathbf G=\operatorname{blockdiag}\!\bigl(
         \mathbf G_{b(1)},\ldots,\mathbf G_{b(H)}\bigr),
     \qquad
-    \mathbf Z_b=\bigl[(\overline{\mathbf W}_1)_{I_b,b}\ \cdots\
-                       (\overline{\mathbf W}_T)_{I_b,b}\bigr].
+    \mathbf Z_b=\bigl[(\overline{\mathbf W}_1)_{J_b,b}\ \cdots\
+                       (\overline{\mathbf W}_T)_{J_b,b}\bigr].
 \]
 
 If two input positions pass SRR's zero-log-ratio test~\eqref{eq:method-srr-ratio}
@@ -293,7 +444,7 @@ rows' squared norms and inner product, which are entries of the Gram
 matrix $\mathbf Z_b\mathbf Z_b^{\mathsf T}$. We therefore apply
 SignedMerge to the Gram matrix after Frobenius normalization, which
 preserves the merge order. Under the conditions of
-Lemma~\ref{lem:theory-signed-merge}, this recovers the exact groups.
+Lemma~\ref{lem:theory-signed-merge}, this recovers the exact partition.
 For fitted profiles, the relative projection error $e_b$ measures how
 much they must change to satisfy the selected ties. The smaller this
 error, the less rotation we allow toward the statistical basis
@@ -321,7 +472,7 @@ To choose directions for this rotation, we look for differences between
 class means that recur in the train and valid sets of the same task.
 For each train task $\tau$, the index $s\in\{\mathrm{train},\mathrm{valid}\}$
 specifies which of its two samples supplies the class means.
-Let $\bar{\mathbf x}_{\tau c}^{(s)}$ be the mean input on $I_b$ for
+Let $\bar{\mathbf x}_{\tau c}^{(s)}$ be the mean input on $J_b$ for
 class $c$ in $S_\tau^s$. Its offset from the mean across
 the $C_\tau$ classes is
 \[
@@ -409,7 +560,7 @@ The fraction grows with the residual and is capped at one, giving
     \label{eq:asrr-rotation}
 \end{equation}
 Rotating each pair through $\phi_j(\lambda)$ and returning to the
-original group coordinates gives
+original coefficient coordinates gives
 \[
     \mathbf z_j(\lambda)=\cos\phi_j(\lambda)\,\mathbf x_j
         +\sin\phi_j(\lambda)\,\mathbf q_j,
@@ -432,62 +583,66 @@ We keep the selected basis fixed across train sizes. For each size,
 we select the Adam rate and epoch by the same valid criterion. Each
 new task fits its own numerical parameters on its training sample.
 
-\begin{samepage}
 \subsection{Learning an adaptation metric}
 \label{sec:method-metric}
 
-In aSRR with a learned metric, a shared linear map
-$\mathbf T\in\mathbb R^{P\times P}$ acts on the $P$ weight coordinates of
-each adapted layer. Let $\mathbf B\in\mathbb R^{P\times m}$ be its basis from
-Algorithm~\ref{alg:asrr}, $\mathbf v_0\in\mathbb R^P$ its shared weight
-vector before applying the map, and $\Delta\mathbf c_\tau\in\mathbb R^m$
-its task-specific coefficient correction. Each episode begins with a
-zero correction. The layer weights are
+On a train task $\tau$, let $\mathbf g_\tau^{\mathrm{train}}$ and
+$\mathbf g_\tau^{\mathrm{valid}}$ be the gradients of its train and valid
+losses with respect to the same layer weights. An SGD step of size
+$\alpha$ on the coefficients of an orthonormal basis $\mathbf B$ changes
+the weights by $-\alpha\mathbf B\mathbf B^{\mathsf T}
+\mathbf g_\tau^{\mathrm{train}}$. To first order, the losses change by
+\[
+    \begin{aligned}
+        \Delta L_\tau^{\mathrm{train}} &\approx
+            -\alpha\lVert\mathbf B^{\mathsf T}
+                \mathbf g_\tau^{\mathrm{train}}\rVert_2^2,\\
+        \Delta L_\tau^{\mathrm{valid}} &\approx
+            -\alpha\langle \mathbf B^{\mathsf T}\mathbf g_\tau^{\mathrm{valid}},
+                            \mathbf B^{\mathsf T}\mathbf g_\tau^{\mathrm{train}}\rangle.
+    \end{aligned}
+\]
+When the inner product is negative, a sufficiently small step reduces
+the train loss and increases the valid loss. We use the valid loss across
+train tasks to learn a shared transformation of the directions available
+for adaptation.
+
+For each adapted layer, a linear map $\mathbf T$ acts on the shared start
+$\mathbf v_0$ and the coefficient correction $\mathbf B\Delta\mathbf c_\tau$.
+The layer weights are
 \begin{equation}
-    \mathbf w_\tau=\mathbf T(\mathbf v_0+\mathbf B\Delta\mathbf c_\tau).
+    \mathbf w_\tau=\mathbf T(\mathbf v_0+\mathbf B\Delta\mathbf c_\tau),
+    \qquad \Delta\mathbf c_\tau=\mathbf 0\ \text{at initialization}.
     \label{eq:asrr-metric-weights}
 \end{equation}
-\end{samepage}
+In the MLP first layer we learn initial coefficients $\mathbf c_0$ and set
+$\mathbf v_0=\mathbf B\mathbf c_0$. In CNN layers we learn $\mathbf v_0$
+directly as a dense weight vector.
 
-The MLP first layer uses $\mathbf v_0=\mathbf B\mathbf c_0$ and learns
-the initial coefficients $\mathbf c_0$ across train tasks. Its weights
-therefore stay in the span of $\mathbf T\mathbf B$. For CNNs we learn
-$\mathbf v_0$ directly as a dense weight vector, giving the affine
-space $\mathbf T\mathbf v_0+\operatorname{span}(\mathbf T\mathbf B)$
-for the adapted weights.
-
-We factor $\mathbf T$ along the axes of the weight tensor and initialize
-the factors to identities. For a matrix $\mathbf W$ with inputs along
-rows and outputs along columns, the map takes $\mathbf W$ to
+We parameterize $\mathbf T$ by dense factors along the axes of the weight
+tensor, each initialized to the identity. For a weight matrix $\mathbf W$
+with inputs along rows and outputs along columns, the map takes $\mathbf W$ to
 $\mathbf T_{\mathrm{in}}\mathbf W\mathbf T_{\mathrm{out}}^{\mathsf T}$.
-In locally connected layers, each site shares one pair of factors
-across its blocks. Convolutional weights use separate factors for the
-output channels, input channels and flattened spatial kernel. In
-vectorized coordinates, each of these maps is a Kronecker product of
-its factors.
+In a locally connected layer, each site learns its own pair of factors
+and shares them across its blocks. A convolution uses separate factors
+for input channels, output channels and flattened spatial positions in
+the kernel. In vectorized coordinates the factors form a Kronecker product.
 
-Let $\mathbf g_\tau$ be the gradient of the support loss with respect
-to $\mathbf w_\tau$. The chain rule in~\eqref{eq:asrr-metric-weights}
-gives the coefficient gradient $\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}
-\mathbf g_\tau$. An SGD step of size $\alpha$ in the coefficients
-therefore changes the weights by
+With the transformed basis $\mathbf T\mathbf B$, an SGD step on the
+coefficients gives
 \begin{equation}
-    \Delta\mathbf w_\tau=-\alpha\mathbf K\mathbf g_\tau,
-    \qquad \mathbf K=\mathbf T\mathbf B\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}.
+    \Delta\mathbf w_\tau=-\alpha\mathbf K_T\mathbf g_\tau^{\mathrm{train}},
+    \qquad \mathbf K_T=\mathbf T\mathbf B\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}.
     \label{eq:asrr-metric-step}
 \end{equation}
-The metric $\mathbf K$ is a positive semidefinite preconditioner of
-rank at most $m$. Its eigenvalues scale the gradient along its
-eigendirections. With $\mathbf T=\mathbf I$ and orthonormal columns of
-$\mathbf B$, it reduces to the projector onto the aSRR span.
+The positive semidefinite operator $\mathbf K_T$ preconditions the train
+gradient. The dense factors can mix weight coordinates and thereby change
+the adaptation subspace and the scales of its updates at a fixed
+task-specific coefficient budget.
 
-The outer objective is the mean query cross-entropy on train episodes
-after one SGD step on the support set. We differentiate through this
-step~\citep{finn2017model} to learn the factors, the shared initialization
-of the adaptable parameters and their step sizes. The recovered basis
-$\mathbf B$ stays fixed during this optimization.
-
-On a new task, we reuse the learned start and keep the basis and maps
-fixed. We fit the coefficient correction and the remaining task
-parameters on the support examples. Section~\ref{sec:experiments}
-specifies the refit procedure for each benchmark.
+On each train task we take one SGD step on the adaptable parameters
+using its train set. We differentiate the cross-entropy on its valid set
+through that step (\citet{finn2017model}) to learn the factors, the shared
+initialization and the step sizes. The recovered basis remains fixed. For
+a new task we reuse the basis, factors and shared start, and fit the
+coefficient correction and remaining adaptable parameters on its train set.
