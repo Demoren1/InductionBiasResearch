@@ -1,5 +1,9 @@
 # Focused manuscript comparison
 
+> This study was completed in November 2026. Its protocol and results remain
+> available. [Restore the original scripts from Git](../../archive/2026-12-15/retired_scripts.md)
+> before running the historical commands below.
+
 The manuscript uses one synthetic recovery benchmark from
 `single_task_recovery_v1` and two new, class-disjoint image recognition
 comparisons. See [PROTOCOL.md](PROTOCOL.md) for data and selection rules.

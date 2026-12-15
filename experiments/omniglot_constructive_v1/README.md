@@ -1,5 +1,9 @@
 # Constructive recovery on Omniglot
 
+> This study was completed in November 2026. Its protocol and results remain
+> available. [Restore the original scripts from Git](../../archive/2026-12-15/retired_scripts.md)
+> before running the historical commands below.
+
 This applies the saturated-pair codebook construction and the fixed-index
 minimax LP from `constructive_dense_recovery_v1` to the saved Omniglot
 source weights. See [PROTOCOL.md](PROTOCOL.md) and the separate

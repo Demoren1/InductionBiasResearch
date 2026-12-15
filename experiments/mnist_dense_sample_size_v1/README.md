@@ -1,5 +1,9 @@
 # MNIST sample-size diagnostic
 
+> This study was completed in November 2026. Its protocol and results remain
+> available. [Restore the original scripts from Git](../../archive/2026-12-15/retired_scripts.md)
+> before running the historical commands below. The [local MNIST cache](../../archive/2026-12-15/README.md) also needs to be rebuilt.
+
 See [PROTOCOL.md](PROTOCOL.md). This changes the source dataset to isolate
 sample-size limitations; it does not rerun any Omniglot target score.
 

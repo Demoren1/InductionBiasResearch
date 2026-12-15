@@ -1,0 +1,66 @@
+{
+  "source": "fcfa8368:experiments/structure_search_v2",
+  "model": {
+    "class": "nf_prior.NFVAE",
+    "meaning_of_nf": "Neural Functional encoder",
+    "source_tasks": 4,
+    "input_coordinates": 64,
+    "permutation_slots": 64,
+    "latent_dim": 16,
+    "encoder_features": ["masked weights", "training gradient", "functional response"],
+    "encoder_invariance": "average over hidden columns",
+    "decoder": "shared MLP producing 64x64 permutation scores"
+  },
+  "source_generation": {
+    "protocol_file": "scrambled_protocol.json",
+    "task_count": 4,
+    "inputs": 64,
+    "hidden_groups": 8,
+    "filters_per_group": 4,
+    "group_width": 8,
+    "support_size": 8192,
+    "query_size": 2048,
+    "hidden_permutation_shared_across_tasks": true
+  },
+  "transfer_bank": {
+    "seed": 281300,
+    "tasks": 4,
+    "candidate_permutations": 128,
+    "starts_per_candidate_and_task": 2,
+    "optimization_steps": 1536,
+    "retained_structures": 32,
+    "split_per_task": {
+      "train": 24,
+      "validation": 4,
+      "test": 4
+    },
+    "initial_proposal": "moment estimate computed from source observations"
+  },
+  "prior_training": {
+    "seed": 281310,
+    "epochs_with_updates": 300,
+    "updates_per_epoch": 2,
+    "examples_per_source_task_and_update": 24,
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "objective": "cross-entropy for permutation indices plus KL penalty",
+    "maximum_kl_weight": 0.1,
+    "kl_ramp_epochs": 50,
+    "checkpoint_selection": "lowest held-lineage source validation cross-entropy"
+  },
+  "evaluation": {
+    "calibration_stage": "source-only dense Adam and SGD learning-rate selection",
+    "target_tasks": 8,
+    "target_train_examples": 8192,
+    "target_query_examples": 2048,
+    "target_test_examples": 8192,
+    "success_threshold_test_nmse": 0.01,
+    "target_uses_source_hidden_permutation": true,
+    "target_codebook_and_numeric_parameters_are_resampled": true
+  },
+  "limits": [
+    "The moment proposal supplies a strong source-derived starting structure; the NFVAE is not the only source of structural information.",
+    "Target functions use the same hidden input permutation as source functions, so layout transfer is untested.",
+    "This is a synthetic regression family; no real-image claim follows from this protocol."
+  ]
+}
