@@ -1,0 +1,394 @@
+\Cover
+
+\TalkSlide{Generalization through Structure}{%
+  \begin{block}{Problem}
+    Improve generalization on new related tasks
+    \mbox{with limited training data.}
+  \end{block}
+
+  \begin{block}{Motivation}
+    Weight sharing reduces the number of independent parameters that
+    must be estimated on a new task.
+  \end{block}
+
+  \begin{block}{Challenge}
+    Tying the wrong weights can hide class differences.
+  \end{block}
+
+  \begin{block}{Proposed Approach}
+    Infer weight-sharing patterns from networks trained on related
+    tasks and refine them using labeled examples.
+  \end{block}
+}
+
+\TalkSlide{Problem Statement}{%
+  \small
+  \setlength{\abovedisplayskip}{3pt}
+  \setlength{\abovedisplayshortskip}{3pt}
+  \setlength{\belowdisplayskip}{0pt}
+  \setlength{\belowdisplayshortskip}{0pt}
+
+  \begin{block}{Given}
+    A set of $T$ related tasks, their labeled datasets and independently
+    trained neural networks of the same architecture.
+  \end{block}
+
+  \begin{block}{Shared parameterization}
+    We represent $P$ layer weights using $m<P$ independent coefficients.
+    \[
+      \mathbf w_\tau = \mathbf B\mathbf c_\tau,
+      \qquad
+      \underbrace{\mathbf B\in\mathcal B_m\subseteq\mathbb R^{P\times m}}_{\text{Shared structure}}
+      \qquad
+      \underbrace{\mathbf c_\tau\in\mathbb R^m}_{\text{Task-specific coefficients}}
+    \]
+  \end{block}
+
+  \begin{block}{Example}
+    \centering
+    \(\displaystyle
+      \begin{pmatrix} w_1\\w_2\\w_3\\w_4 \end{pmatrix}
+      =
+      \begin{pmatrix}
+        \textcolor{codeOne}{1} & 0\\
+        0 & \textcolor{codeTwo}{1}\\
+        0 & \textcolor{codeTwo}{-1}\\
+        \textcolor{codeOne}{1} & 0
+      \end{pmatrix}
+      \begin{pmatrix}
+        \textcolor{codeOne}{c_1}\\
+        \textcolor{codeTwo}{c_2}
+      \end{pmatrix}
+      =
+      \begin{pmatrix}
+        \textcolor{codeOne}{c_1}\\
+        \textcolor{codeTwo}{c_2}\\
+        \textcolor{codeTwo}{-c_2}\\
+        \textcolor{codeOne}{c_1}
+      \end{pmatrix}.
+    \)\par
+  \end{block}
+
+  \begin{block}{Objective}
+    \centering
+    \(\displaystyle
+      \mathbf B^\star \in
+      \operatorname*{arg\,min}_{\mathbf B\in\mathcal B_m}
+      \mathbb E_\tau R_\tau^\star(\mathbf B),
+      \qquad
+      R_\tau^\star(\mathbf B)
+      =\inf_{f\in\mathcal F_{\mathbf B}}R_\tau(f).
+    \)\par
+  \end{block}
+}
+
+\TalkSlide{Sign--Ratio Recovery (SRR)}{%
+  \small
+  \begin{block}{Key observation}
+    Rescaling a ReLU neuron preserves the ratios of its incoming weights.
+  \end{block}
+
+  \begin{block}{Ratio matching}
+    If two magnitude ratios match on all tasks and differ from $1$ on
+    at least one, pair the numerators and pair the denominators.
+    \par\smallskip
+    \centering
+    \(\displaystyle
+      \left|\frac{\textcolor{codeOne}{w_{\tau,p}}}
+                  {\textcolor{codeTwo}{w_{\tau,q}}}\right|
+      =
+      \left|\frac{\textcolor{codeOne}{w_{\tau,u}}}
+                  {\textcolor{codeTwo}{w_{\tau,v}}}\right|
+      \quad \forall\tau
+      \qquad\Longrightarrow\qquad
+      \begin{cases}
+        \textcolor{codeOne}{p\leftrightarrow u},\\
+        \textcolor{codeTwo}{q\leftrightarrow v}.
+      \end{cases}
+    \)\par
+  \end{block}
+
+  \begin{block}{Sign consistency}
+    Accept both ties only if each pair keeps its relative sign across tasks.
+  \end{block}
+
+  \begin{block}{Example}
+    \includegraphics[width=\linewidth]{figures/srr_sign_pairs.pdf}
+  \end{block}
+}
+
+\TalkSlide{From Exact Ratios to Signed Merging}{%
+  \small
+  \setlength{\medskipamount}{2pt}
+  \setlength{\smallskipamount}{1pt}
+  \begin{block}{Limitation of SRR}
+    Even a small change in one weight can break an exact ratio match.
+  \end{block}
+
+  \begin{block}{SignedMerge}
+    Neurons in the same block share a basis but learn their own coefficients.
+    For one neuron, stack its weights across tasks as
+    $\mathbf Z=[\mathbf w_1,\ldots,\mathbf w_T]$.
+    Normalize the $r$ columns of $\mathbf B$ ($\pm1$ in one group, $0$ elsewhere).
+    Disjoint groups make the columns orthogonal.
+    \par
+    {\centering
+      \(\displaystyle
+        \min_{\mathbf B}\,e(\mathbf B),
+        \qquad
+        e(\mathbf B)=
+        \frac{\lVert\mathbf Z-\mathbf B\mathbf B^{\mathsf T}\mathbf Z\rVert_F}
+             {\lVert\mathbf Z\rVert_F},
+        \qquad
+        \mathbf B^{\mathsf T}\mathbf B=\mathbf I_r.
+      \)\par}
+    \vspace{2pt}
+    At each step, choose the merge and sign that minimize $e$.
+  \end{block}
+
+  \begin{block}{Exact recovery under Gaussian noise}
+    \centering
+    \includegraphics[width=.88\linewidth]{figures/srr_weight_noise.pdf}\par
+    At 1\% noise\qquad SRR \textbf{0/512}\qquad SignedMerge \textbf{512/512}
+  \end{block}
+}
+
+\TalkSlide{What Can a Weight Tie Hide?}{%
+  \small
+  \begin{block}{Weight sharing}
+    \centering
+    \(\displaystyle
+      w_1=w_2=c \quad\Longrightarrow\quad
+      z=w_1x_1+w_2x_2=c(x_1+x_2).
+    \)\par
+  \end{block}
+
+  \begin{block}{Loss of class information}
+    Consider two equally likely Gaussian classes
+    \par\smallskip
+    {\centering
+      \(\displaystyle
+        \mathbf X_A\sim\mathcal N\!\left(
+          \begin{pmatrix}1\\-1\end{pmatrix},\mathbf I_2
+        \right),
+        \qquad
+        \mathbf X_B\sim\mathcal N\!\left(
+          \begin{pmatrix}-1\\1\end{pmatrix},\mathbf I_2
+        \right).
+      \)\par}
+    \par\smallskip
+    \includegraphics[width=\linewidth]{figures/sum_difference.pdf}\par
+    \makebox[.48\linewidth]{$X_+=X_1+X_2$}\hfill
+    \makebox[.48\linewidth]{$X_-=X_1-X_2$}\par
+  \end{block}
+
+  \centering
+  \textbf{No choice of $c$ can recover the lost class information.}\par
+}
+
+\TalkSlide{How aSRR Relaxes a Weight Tie}{%
+  \small
+  \begin{minipage}[c]{.46\linewidth}
+    \begin{block}{Statistical basis}
+      Let $\boldsymbol\mu_{\mathrm{train}}$ and $\boldsymbol\mu_{\mathrm{val}}$ be the
+      centered means of class $c$ on two splits of task $\tau$.
+      \par
+      \centering
+      \(\displaystyle
+        \mathbf Q\propto\mathbb E_{\tau,c}[
+          \boldsymbol\mu_{\mathrm{train}}\boldsymbol\mu_{\mathrm{val}}^{\mathsf T}
+          +\boldsymbol\mu_{\mathrm{val}}\boldsymbol\mu_{\mathrm{train}}^{\mathsf T}
+        ].
+      \)\par
+    \end{block}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{.53\linewidth}
+    \centering
+    \(\displaystyle
+      \textcolor{statistical}{\mathbf u^\star}
+      \in\operatorname*{arg\,max}_{\mathbf u\ne\mathbf 0}\,
+      \frac{
+        \overbrace{\qquad\rule[-2pt]{0pt}{11pt}\mathbf u^{\mathsf T}\mathbf Q\,\mathbf u\qquad}
+          ^{\makebox[0pt]{\scriptsize Class separation across splits}}
+      }{
+        \underbrace{\qquad\rule[-2pt]{0pt}{12pt}\mathbf u^{\mathsf T}\boldsymbol\Sigma\,\mathbf u\qquad}
+          _{\makebox[0pt]{\scriptsize Regularized within-class variance}}
+      }
+    \)
+  \end{minipage}\par
+  \begin{minipage}[c]{.46\linewidth}
+    \begin{block}{Basis rotation}
+      Let $\theta$ be the angle between the signed direction and
+      $\textcolor{statistical}{\mathbf u^\star}$.
+      Rotating by $\theta$ may hurt transfer \mbox{to new tasks.}
+    \end{block}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{.53\linewidth}
+    \centering
+    No rotation occurs when the relative reconstruction error $e$ is zero.
+    \par\smallskip
+    \(\displaystyle
+      \textcolor{rotated}{\phi}=\min(1,\lambda e)\,\theta
+    \)\par\smallskip
+    \footnotesize Choose $\lambda$ on validation tasks.
+  \end{minipage}\par\vspace{1.5pt}
+  \includegraphics[width=\linewidth]{figures/asrr_rotation.pdf}\par
+  \centering
+  \textbf{aSRR balances structure preservation and class separation.}\par
+}
+
+\newcommand{\TalkResultTitle}[2]{%
+  #1 (Udeneev, 2026)\hfill{\normalsize\itshape #2}%
+}
+
+\TalkSlide{What Can We Guarantee?}{%
+  \small
+  \setlength{\medskipamount}{2.5pt}
+  \setlength{\smallskipamount}{1.25pt}
+  \begin{block}{\TalkResultTitle{Theorem~1}{Recovery of weight ties}}
+    Let $g$ partition the inputs into $r$ groups of maximum size $n_{\max}$.
+    \par{\centering
+      \(\displaystyle
+        \mathbf Z=\mathbf Z_\star+\mathbf E,\qquad
+        (\mathbf Z_\star)_{i,:}=\sigma_i\mathbf v_{g(i)}^{\mathsf T},\qquad
+        \sigma_i\in\{-1,1\}.
+      \)\par}
+    Let $\delta>0$ be the minimum distance among the $2r$ signed profiles $\pm\mathbf v_j$.
+    \par\smallskip
+    \centering
+    \(\displaystyle
+      \max_i\|\mathbf E_{i,:}\|_2 < \varepsilon_0
+      :=\frac{\delta}{2+\sqrt{2n_{\max}}}
+      \quad\Longrightarrow\quad
+      \begin{gathered}
+        \text{SignedMerge}_r\text{ recovers all}\\
+        \text{groups and relative signs.}
+      \end{gathered}
+    \)\par
+  \end{block}
+  \begin{block}{\TalkResultTitle{Theorem~2}{Bayes optimality}}
+    {\centering
+      \(\displaystyle
+        Y\sim\operatorname{Unif}\{-1,1\},\quad
+        \boldsymbol\mu_\tau\sim\mathcal N(\mathbf 0,\mathbf Q_\star),\quad
+        \mathbf X\mid Y,\tau\sim\mathcal N(Y\boldsymbol\mu_\tau,\boldsymbol\Sigma),\quad
+        \boldsymbol\Sigma\succ0.
+      \)\par}
+    \smallskip
+    Let $R_n(\mathbf V)$ be the Bayes error using only $\mathbf V^{\mathsf T}\mathbf X$
+    and $n$ labels on a new task. The top $r$ generalized eigenvectors
+    $\textcolor{statistical}{\mathbf U_\star}$ of $(\mathbf Q_\star,\boldsymbol\Sigma)$ satisfy
+    \par\smallskip
+    \centering
+    \(\displaystyle
+      R_n(\textcolor{statistical}{\mathbf U_\star})=
+      \min_{\operatorname{rank}(\mathbf V)=r}R_n(\mathbf V)
+      \qquad\text{for every } n\ge1.
+    \)\par
+  \end{block}
+  \begin{block}{\TalkResultTitle{Proposition~3}{Convergence of aSRR}}
+    Fix a block with known support and the same signed ties as SRR.
+    For $\|\mathbf E\|_F<\varepsilon_0$ and fixed $\lambda\ge0$, the aSRR
+    and SRR projectors satisfy
+    \par\smallskip
+    \centering
+    \(\displaystyle
+      \|\mathbf P_\lambda-\mathbf P_\star\|_2
+      \le \frac{\pi\lambda e}{2}
+      \le \frac{\pi\lambda\|\mathbf E\|_F}
+               {2\bigl(\|\mathbf Z_\star\|_F-\|\mathbf E\|_F\bigr)}
+      \xrightarrow[\|\mathbf E\|_F\to0]{} 0.
+    \)\par
+  \end{block}
+}
+
+\TalkSlide{Experimental Setup}{%
+  \small
+  \begin{block}{Six classification benchmarks}
+    We use MLPs with one hidden ReLU layer. Within each comparison,
+    constrained methods use the same first-layer coefficient budget.
+  \end{block}
+  \begin{block}{Three disjoint sets of tasks}
+    \begin{minipage}[t]{.29\linewidth}
+      \centering
+      \textbf{Training tasks}\par\smallskip
+      Build candidate\\bases $\mathbf B(\lambda)$.
+    \end{minipage}\hfill
+    \(\longrightarrow\)\hfill
+    \begin{minipage}[t]{.29\linewidth}
+      \centering
+      \textbf{Validation tasks}\par\smallskip
+      Select $\lambda$, learning\\rate and epoch.
+    \end{minipage}\hfill
+    \(\longrightarrow\)\hfill
+    \begin{minipage}[t]{.29\linewidth}
+      \centering
+      \textbf{Test tasks}\par\smallskip
+      Fix $\mathbf B$, refit $\mathbf c_\tau$ and\\measure accuracy.
+    \end{minipage}
+  \end{block}
+  \begin{block}{Example tasks for the rotation study}
+    \includegraphics[width=\linewidth]{figures/rotation_tasks.pdf}\par
+    \centering
+    \textbf{We use the same test images as the training set grows.}\par
+  \end{block}
+}
+
+\TalkSlide{How Far Should We Rotate?}{%
+  \small
+  \begin{block}{Three rotation rules at the same coefficient budget}
+    \centering
+    \begin{minipage}[t]{.29\linewidth}
+      \centering
+      \textcolor{codeOne}{\textbf{No rotation}}\\[2pt]
+      $\phi=0$
+    \end{minipage}%
+    \begin{minipage}[t]{.30\linewidth}
+      \centering
+      \textcolor{statistical}{\textbf{Full rotation}}\\[2pt]
+      $\phi=\theta$
+    \end{minipage}%
+    \begin{minipage}[t]{.41\linewidth}
+      \centering
+      \textcolor{rotated}{\textbf{aSRR}}\\[2pt]
+      $\phi=\min(1,\lambda e)\,\theta$
+    \end{minipage}\par
+  \end{block}
+  \begin{block}{Mean test accuracy (\%) at the largest training sizes}
+    \includegraphics[width=\linewidth]{figures/rotation_choices.pdf}\par
+  \end{block}
+  \vspace{-2pt}
+  \centering
+  \textbf{We select one $\lambda$ per benchmark by mean validation accuracy.}\par
+}
+
+\TalkSlide{Transfer to Unseen Tasks}{%
+  \small
+  \begin{block}{Fully connected MLPs with validation-selected budgets}
+    We select the shared coefficient budget and the number of bases
+    by aSRR validation accuracy. Model size includes the compressed
+    structure and all parameters for one task.
+  \end{block}
+  \begin{block}{Mean test accuracy (\%) over three paired runs}
+    \vspace{2pt}
+    \includegraphics[width=\linewidth]{figures/transfer_comparison.pdf}\par
+  \end{block}
+  \centering
+  \textbf{At the largest training sizes, aSRR leads on all six\\
+    benchmarks and uses less storage than Dense on four.}\par
+}
+
+\TalkSlide{Conclusion}{%
+  \begin{block}{Learning from related tasks}
+    Trained weights suggest which connections to tie.\\
+    Class labels guide the rotation of the resulting basis.
+  \end{block}
+  \includegraphics[width=\linewidth]{figures/conclusion.pdf}\par
+  \smallskip
+  \centering
+  \textbf{This neuron still uses just one trainable coefficient.}\par
+  \begin{block}{Transfer to unseen tasks}
+    aSRR achieved the highest mean test accuracy on all six
+    MLP benchmarks at their largest training set sizes.
+  \end{block}
+}

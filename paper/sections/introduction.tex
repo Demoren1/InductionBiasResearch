@@ -67,13 +67,21 @@ Approximate Sign--Ratio Recovery (aSRR) learns a basis from such fits. As in MSR
 $\mathbf w_\tau=\mathbf B\mathbf c_\tau$. We learn one basis per block
 of neurons, with separate coefficients for each neuron. We construct a
 signed basis by greedily tying weights with similar profiles across tasks
-up to a fixed relative sign. Tying weights can make a neuron insensitive
-to input changes that help distinguish classes. We rotate the signed
-basis toward a statistical basis that favors differences between class
-means that recur in both the training and validation splits of a source
-task and are large relative to within-class variation. Larger deviations
-from the signed ties allow a greater rotation at the same coefficient
-budget. For a block with a common signed tying pattern,
+up to a fixed relative sign.
+
+Consider two inputs whose weights are tied to the same value. They enter
+the neuron only through their sum, yet the class label may depend on
+which input is larger.
+
+To identify such distinctions, we return to the labeled examples from the
+train tasks. We construct a statistical basis that favors directions along
+which differences between class means persist across the train and valid
+sets of a task and are large relative to within-class variation. We rotate
+the signed basis toward this statistical basis while keeping the number
+of coefficients fixed. The less accurately the signed basis represents
+the fitted weights, the further we allow it to rotate.
+
+For a block with a common signed tying pattern,
 Proposition~\ref{prop:theory-asrr-ties} gives conditions under which the
 greedy step recovers the exact ties and relative signs from perturbed
 weight profiles. Under these conditions, the span of the rotated basis
@@ -118,6 +126,11 @@ benchmark. We also evaluate aSRR in episodic few-shot classification with CNNs.
         within-neuron ties and their relative signs from perturbed
         weight profiles, and bound the distance from the rotated span
         to the exact signed span.
+    \item Under a Gaussian model of binary classification tasks, we prove
+        that the statistical subspace defined by the population moments
+        minimizes Bayes error among all fixed subspaces of the same
+        dimension. The same subspace is optimal for any number of labeled
+        examples on a new task (Theorem~\ref{thm:theory-statistical-bayes}).
 \end{itemize}
 \end{samepage}
 \FloatBarrier

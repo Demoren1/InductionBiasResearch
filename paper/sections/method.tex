@@ -60,7 +60,7 @@ We now consider the extension of weight sharing introduced in
 Section~\ref{sec:network-structure} in which two weights may share a
 coefficient with either the same or opposite signs. We refer to the
 $m$ independent coefficients as \emph{codes}. Each code appears in
-the codebook with both signs, giving $K=2m$ and
+the codebook with both signs, giving $N_C=2m$ and
 \[
     \mathcal C=
     \left\{(0,c_1,\ldots,c_m,-c_1,\ldots,-c_m)^{\mathsf T}
@@ -121,9 +121,10 @@ relationships both within and across neurons.
 SRR (Algorithm~\ref{alg:srr}) uses the two properties of
 Equation~\eqref{eq:method-srr-ratio} to identify weights that may share
 a code. If $\mathbf r_{pq}=\mathbf 0$, the algorithm proposes assigning
-positions $p$ and $q$ to the same code. If two distinct ordered pairs
-satisfy $\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf 0$, it proposes two
-ties, one between the numerator weights at positions $p$ and $u$ and
+positions $p$ and $q$ to the same code. If two ordered pairs $(p,q)$ and
+$(u,v)$ satisfy $p\ne u$, $q\ne v$, and
+$\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf 0$, it proposes two ties,
+one between the numerator weights at positions $p$ and $u$ and
 the other between the denominator weights at positions $q$ and $v$.
 
 Since the assigned signs are shared across tasks, two weights that
@@ -157,18 +158,29 @@ Within each component, SRR chooses a reference position and assigns it
 a positive sign. The signs of the remaining positions are determined
 relative to this reference using the weights from the first train task.
 
-Under the conditions of Theorem~\ref{thm:theory-pair-recovery}, SRR
+For each code, consider the graph whose vertices are the neurons using
+it. Two neurons are adjacent if they share another code. Under the
+spanning assumption of Theorem~\ref{thm:theory-pair-recovery}, SRR
 recovers the signed assignment vector $\mathbf a$ up to a permutation
-of the code labels and an overall sign choice for each code.
+of the code labels and an overall sign choice for each code if and only
+if all these graphs are connected.
 
-We use $\mathrm{Consistent}(p,q)$ to indicate whether the relative sign
-$\operatorname{sign}(w_{\tau,p}w_{\tau,q})$ remains constant across all
-train tasks.
+For each position $p\in\mathcal E$, we define its normalized sign profile
+across train tasks by
+\begin{equation}
+    \mathbf b_p:=
+    \bigl(\operatorname{sign}(w_{\tau,p}w_{1,p})\bigr)_{\tau=1}^T
+    \in\{-1,1\}^T.
+    \label{eq:theory-sign-profile}
+\end{equation}
+Two positions $p$ and $q$ have identical sign profiles if and only if
+their relative sign remains constant across tasks.
 
 \begin{algorithm}[H]
     \small
     \DontPrintSemicolon
     \SetAlgoNoEnd
+    \SetKw{Choose}{choose}
     \SetKwComment{SRRStage}{}{}
     \SetCommentSty{textit}
     \caption{Sign--Ratio Recovery (SRR)}
@@ -176,31 +188,30 @@ train tasks.
     \KwIn{Aligned weight matrices $\mathbf W_1,\ldots,\mathbf W_T$
         with common nonzero weight positions $\mathcal E$.}
     \KwOut{A signed assignment vector $\mathbf a$ and the number of codes $m$.}
-    Initialize an undirected graph $\Gamma$ with vertices $\mathcal E$ and no edges\;
     $\mathcal P\gets\{(p,q)\in\mathcal E^2\mid p\ne q,\ h(p)=h(q)\}$\;
-    Compute $\mathbf r_{pq}$ for each $(p,q)\in\mathcal P$ using~\eqref{eq:method-srr-ratio}\;
-    \smallskip
-    \SRRStage{Identify weights sharing a code within a neuron}
-    \ForEach{$(p,q)\in\mathcal P$ with $\mathbf r_{pq}=\mathbf 0$}{
-        \If{$\mathrm{Consistent}(p,q)$}{
-            Add edge $\{p,q\}$ to $\Gamma$\;
-        }
-    }
+    $\mathbf r_{pq}\gets
+        \bigl(\log\lvert w_{\tau,p}/w_{\tau,q}\rvert\bigr)_{\tau=1}^T,
+        \quad (p,q)\in\mathcal P$\;
+    $\mathcal A\gets\bigl\{\{p,q\}\mid(p,q)\in\mathcal P,\,
+        \mathbf r_{pq}=\mathbf 0,\,\mathbf b_p=\mathbf b_q\bigr\}$\;
     \smallskip
     \SRRStage{Identify shared codes from matching weight ratios}
-    \ForEach{distinct $(p,q),(u,v)\in\mathcal P$ with
-        $\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf 0$}{
-        \If{$\mathrm{Consistent}(p,u)$ \textbf{and} $\mathrm{Consistent}(q,v)$}{
-            Add edges $\{p,u\}$ and $\{q,v\}$ to $\Gamma$, ignoring self-loops\;
+    \For{$(p,q),(u,v)\in\mathcal P,\quad p\ne u,\quad q\ne v$}{
+        \If{$\mathbf r_{pq}=\mathbf r_{uv}\ne\mathbf 0
+            \ \land\ \mathbf b_p=\mathbf b_u
+            \ \land\ \mathbf b_q=\mathbf b_v$}{
+            $\mathcal A\gets\mathcal A\cup\bigl\{\{p,u\},\{q,v\}\bigr\}$\;
         }
     }
+    $\Gamma\gets(\mathcal E,\mathcal A)$\;
     \smallskip
-    \SRRStage{Recover the signed assignment vector}
-    $(\mathcal E_1,\ldots,\mathcal E_m)\gets$ connected components of $\Gamma$\;
+    \SRRStage{Recover the signed assignment from connected components}
+    $(\mathcal E_1,\ldots,\mathcal E_m)\gets
+        \operatorname{ConnectedComponents}(\Gamma)$\;
     $\mathbf a\gets\mathbf 0$\;
-    \ForEach{component $\mathcal E_j$}{
-        Choose a representative $p_0\in\mathcal E_j$\;
-        \ForEach{$p\in\mathcal E_j$}{
+    \For{$j=1,\ldots,m$}{
+        \Choose $p_0\in\mathcal E_j$\;
+        \For{$p\in\mathcal E_j$}{
             $a_p\gets
             \begin{cases}
                 j,   & w_{1,p}w_{1,p_0}>0, \\
@@ -214,113 +225,89 @@ train tasks.
 \subsection{Greedy signed merging}
 \label{sec:method-signed-merge}
 
-SRR can miss a shared coefficient if two incoming weights of the same
-neuron differ even slightly in magnitude on a single train task. To
-accommodate such deviations in networks fitted on finite samples, we
-seek weights whose values across tasks are similar up to a fixed
-relative sign. Consider a neuron with $d\leq D$ permitted incoming
-connections. Given a budget of $r$ independent coefficients, where
-$1\leq r\leq d$, we progressively merge the corresponding weight
-positions into $r$ clusters.
-Figure~\ref{fig:srr-weight-noise} illustrates the sensitivity of SRR to
-deviations from exact weight sharing and shows how increasing the
-number of train tasks improves the robustness of greedy signed merging.
+SRR can miss a tie if two incoming weights differ even slightly in
+magnitude on a single train task (Figure~\ref{fig:srr-weight-noise}).
+We therefore group weights whose values across tasks agree approximately
+up to a fixed relative sign.
 
-\paragraph*{Signed clusters.}
-A \emph{cluster} $E$ consists of weight positions sharing a single
-coefficient $c_j$, so that $w_i=\sigma_i c_j$ for each $i\in E$, where
-$\sigma_i\in\{-1,1\}$.
-
-To determine which weights should share a coefficient, we introduce a
-symmetric score matrix $\mathbf M\in\mathbb R^{d\times d}$. For distinct
-positions $i$ and $k$, a positive $M_{ik}$ favors equal signs and a
-negative $M_{ik}$ favors opposite signs. Section~\ref{sec:method-asrr}
-describes how aSRR constructs this matrix from fitted weights.
-
-Multiplying each pairwise score by $\sigma_i\sigma_k$ rewards agreement
-between the assigned relative signs and the observed relationships.
-Aggregating these scores and normalizing by the cluster size gives
-\[
-    \operatorname{score}(E)
-    =\frac{1}{|E|}\sum_{i,k\in E}\sigma_i M_{ik}\sigma_k.
-\]
-We seek a partition and an assignment of signs that maximize the total
-score of the $r$ clusters.
+In the approximate setting, we restrict weight sharing to incoming
+connections of the same neuron. Different neurons may share the same
+tying pattern while fitting their coefficients independently.
 
 \paragraph*{Signed basis.}
-Each cluster defines a direction along which its weights vary together
-as their shared coefficient changes. We represent this direction by a
-unit vector $\mathbf u_E\in\mathbb R^d$ with entries
+Consider a neuron with $d\leq D$ permitted incoming connections and a
+budget of $1\leq r\leq d$ coefficients. We absorb the common scale
+factor $1/s_{\tau,h}$ in~\eqref{eq:theory-observation} into these
+coefficients.
+
+A partition $g$ assigns the $d$ weight positions to $r$ nonempty
+clusters $E_1,\ldots,E_r$. Within $E_j$, the weights satisfy
+$w_i=\sigma_i c_j$ with $\sigma_i\in\{-1,1\}$. Each cluster defines
+a unit vector
 \[
     (\mathbf u_E)_i=
     \begin{cases}
-        \displaystyle\frac{\sigma_i}{\sqrt{|E|}}, & i\in E,\\[6pt]
+        \displaystyle\frac{\sigma_i}{\sqrt{|E|}}, & i\in E,\\[4pt]
         0, & i\notin E.
     \end{cases}
 \]
-The cluster score can then be written as the quadratic form
-$\operatorname{score}(E)=\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E$.
-
-For a partition $g$ into clusters $E_1,\ldots,E_r$, these vectors form
-the columns of the \emph{signed basis} $\mathbf B_g\in\mathbb R^{d\times r}$.
-Since the clusters are disjoint, the columns are orthonormal. The
-position and sign of the single nonzero entry in each row specify the
-corresponding code and its assigned sign.
-
-Normalizing the basis vectors preserves the weight-sharing constraints
-and only rescales the coefficients, giving
+Since the clusters are disjoint, the \emph{signed basis}
+$\mathbf B_g=[\mathbf u_{E_1}\ \cdots\ \mathbf u_{E_r}]$ has
+orthonormal columns. Normalization only rescales the coefficients,
 \[
     \mathbf w=\mathbf B_g\widetilde{\mathbf c},
     \qquad
     \widetilde c_j=\sqrt{|E_j|}\,c_j.
 \]
 
-The orthogonal projector $\mathbf B_g\mathbf B_g^{\mathsf T}$ expresses
-the relationships imposed by the signed partition in terms of pairs of
-weights. Its $(i,k)$ entry equals $\sigma_i\sigma_k/|E|$ when both
-weights belong to the same cluster $E$, and zero otherwise.
+\paragraph*{Reconstruction criterion.}
+Let the columns of $\mathbf Z\in\mathbb R^{d\times N}$ be $N$ fitted
+weight vectors. Each row describes how one weight varies across fits.
+We seek a partition and signs that minimize the squared error of
+reconstructing these vectors.
 
-We can therefore assess how well the partition represents the observed
-relationships by measuring the squared Frobenius distance between
-$\mathbf M$ and this projector,
+With $\mathbf M=\mathbf Z\mathbf Z^{\mathsf T}$, the squared norm
+captured by the direction of cluster $E$ is
+\[
+    \operatorname{score}(E)
+    =\|\mathbf Z^{\mathsf T}\mathbf u_E\|_2^2
+    =\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E
+    =\frac{1}{|E|}\sum_{i,k\in E}\sigma_i M_{ik}\sigma_k.
+\]
+Thus, a positive $M_{ik}$ favors equal signs and a negative $M_{ik}$
+favors opposite signs.
+
+Projecting each fitted vector onto the span of $\mathbf B_g$ gives
+its best approximation under the sharing constraints. By orthonormality,
 \[
     \begin{aligned}
-        \bigl\|\mathbf M-\mathbf B_g\mathbf B_g^{\mathsf T}\bigr\|_F^2
-        ={}&\|\mathbf M\|_F^2
-            +\bigl\|\mathbf B_g\mathbf B_g^{\mathsf T}\bigr\|_F^2\\
-        &-2\sum_E\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E\\
-        ={}&\|\mathbf M\|_F^2+r-2\sum_E\operatorname{score}(E).
+        \bigl\|\mathbf Z-\mathbf B_g\mathbf B_g^{\mathsf T}\mathbf Z\bigr\|_F^2
+        &=\|\mathbf Z\|_F^2-\bigl\|\mathbf B_g^{\mathsf T}\mathbf Z\bigr\|_F^2\\
+        &=\|\mathbf Z\|_F^2-\sum_E\operatorname{score}(E).
     \end{aligned}
 \]
-The second equality follows from the orthonormality of the $r$ basis
-vectors. Thus, for a fixed number of clusters, maximizing the total
-score is equivalent to finding a signed partition whose projector best
-approximates $\mathbf M$ in the Frobenius norm.
+Minimizing this error is therefore equivalent to maximizing the total
+cluster score.
 
 \paragraph*{Greedy merging.}
-Algorithm~\ref{alg:signed-merge} starts with one cluster per weight and
-all signs initialized to $+1$. Each merge preserves the relative signs
-within both clusters. When merging $E$ and $E'$, we keep the signs in
-$E$ fixed and either preserve ($s=1$) or reverse ($s=-1$) all signs in
-$E'$. The unit vector of the merged cluster is
+Algorithm~\ref{alg:signed-merge} starts with one cluster per weight.
+To merge $E$ and $E'$, we keep the signs in $E$ fixed and either
+preserve ($s=1$) or reverse ($s=-1$) all signs in $E'$. The merged
+direction is
 \[
     \mathbf u_s=
         \frac{\sqrt{|E|}\,\mathbf u_E+s\sqrt{|E'|}\,\mathbf u_{E'}}
         {\sqrt{|E|+|E'|}}.
 \]
-The score of the merged cluster replaces the two original scores,
-giving the change
+The total score changes by
 \begin{equation}
     \Delta_s(E,E')=\mathbf u_s^{\mathsf T}\mathbf M\mathbf u_s
-        -\mathbf u_E^{\mathsf T}\mathbf M\mathbf u_E
-        -\mathbf u_{E'}^{\mathsf T}\mathbf M\mathbf u_{E'}.
+        -\operatorname{score}(E)-\operatorname{score}(E').
     \label{eq:asrr-merge}
 \end{equation}
-At each step, we evaluate both sign choices for every pair of clusters
-and select the merge with the largest $\Delta_s(E,E')$. If all candidate
-merges decrease the total score, we choose the one with the smallest
-decrease. Once $r$ clusters remain, their unit vectors form the signed
-basis $\mathbf B_g$.
+At each step, we select the pair and relative sign with the largest
+$\Delta_s(E,E')$. For the Gram matrix above, this gives the smallest
+increase in squared reconstruction error.
 
 \begin{algorithm}[H]
     \small
@@ -347,154 +334,126 @@ basis $\mathbf B_g$.
 \subsection{Approximate Sign--Ratio Recovery (aSRR)}
 \label{sec:method-asrr}
 
-SRR can miss a tie if two fitted weights differ slightly in magnitude on
-even one train task. Stochastic training on finite samples can produce
-such a discrepancy even when the two connections share a coefficient in
-the underlying model. The tasks themselves may also differ in structure,
-so a tie that holds exactly in one task may hold only approximately in
-another. In aSRR (Algorithm~\ref{alg:asrr}), we first tie weights
-whose profiles across train tasks are close up to a consistent sign.
-We then relax these ties by rotating the signed basis toward directions
-that consistently distinguish classes in the train tasks. Blocks whose
-ties fit the observed weights poorly have more room to rotate, while the
-coefficient budget stays fixed.
+A signed basis can reconstruct fitted weights accurately yet discard
+directions that distinguish classes. To recover such directions, aSRR
+(Algorithm~\ref{alg:asrr}) rotates the signed basis toward a statistical
+basis estimated from labeled examples. A larger reconstruction error
+allows a larger rotation.
+
+We partition the $H$ aligned neurons into blocks $\mathcal B$ and
+denote the block containing neuron $h$ by $b(h)$. Neurons in block
+$b$ share a basis over the $d_b$ inputs indexed by $J_b$. Pooling
+their fitted weights gives us more observations per input to estimate
+a common tying pattern. Each neuron fits its own $r=m/H$ coefficients
+and can therefore learn a distinct feature.
 
 \begin{algorithm}[H]
     \small
     \DontPrintSemicolon
     \SetAlgoLongEnd
+    \SetKwComment{ASRRStage}{}{}
+    \SetCommentSty{textit}
     \caption{Approximate Sign--Ratio Recovery (aSRR)}
     \label{alg:asrr}
-    \KwIn{Dense fits $\mathbf W_{\tau s}$ with valid losses $\ell_{\tau s}$,
-        labeled train and valid sets $S_\tau^{\mathrm{train}}$ and
-        $S_\tau^{\mathrm{valid}}$ for each train task $\tau$, neuron blocks $\mathcal B$,
-        rank $r=m/H$, valid episodes, a finite grid $\Lambda$ of nonnegative
-        rotation scales, and candidate Adam settings $\mathcal H$.}
-    $(\mathbf X_{\tau s})_{\cdot h}\gets
-        (\mathbf W_{\tau s})_{\cdot h}/\lVert(\mathbf W_{\tau s})_{\cdot h}\rVert_2$
-        \quad for each fit and neuron\;
-    $(\overline{\mathbf W}_\tau)_\tau\gets$ align and average $\mathbf X_{\tau s}$
-        within each task, then align the task averages\;
+    \KwIn{Dense weights and valid losses $(\mathbf W_{\tau k},\ell_{\tau k})$
+        from runs $k$ and labeled sets $S_\tau^{\mathrm{train}},S_\tau^{\mathrm{valid}}$ on train tasks
+        $\tau$, blocks $\mathcal B$, rank $r$ and scales $\Lambda\subset[0,\infty)$.}
+    \KwOut{A family of candidate bases indexed by the rotation scale.}
+    \ASRRStage{Align and average fitted weights (Appendix~\ref{app:asrr-construction})}
+    $(\overline{\mathbf W}_\tau)_\tau\gets
+        \operatorname{AlignAndAverage}((\mathbf W_{\tau k},\ell_{\tau k})_{\tau,k})$\;
     \For{$b\in\mathcal B$}{
-        $\mathbf Z_b\gets[\,(\overline{\mathbf W}_\tau)_{J_b,h}\,]_{\tau,\,h\in b},
-         \qquad \mathbf A_b\gets
-            \dfrac{\mathbf Z_b\mathbf Z_b^{\mathsf T}}{\lVert\mathbf Z_b\mathbf Z_b^{\mathsf T}\rVert_F}$\;
+        \ASRRStage{Construct the signed basis}
+        $\mathbf Z_b\gets[\,(\overline{\mathbf W}_\tau)_{J_b,b}\,]_{\tau=1}^T,
+            \qquad\mathbf A_b\gets\operatorname{Normalize}_F(\mathbf Z_b\mathbf Z_b^{\mathsf T})$\;
         $\mathbf G_b\gets\operatorname{SignedMerge}_r(\mathbf A_b),
-         \qquad e_b\gets
-            \dfrac{\lVert\mathbf Z_b-\mathbf G_b\mathbf G_b^{\mathsf T}\mathbf Z_b\rVert_F}
-                  {\lVert\mathbf Z_b\rVert_F}$\;
-        $\widetilde{\mathbf Q}_b\gets\operatorname{sym}\mathbb E_{\tau,c}
-            [\boldsymbol\mu_{\tau c}^{(\mathrm{train})}
-             (\boldsymbol\mu_{\tau c}^{(\mathrm{valid})})^{\mathsf T}],
-         \qquad \mathbf Q_b\gets
-            \dfrac{\widetilde{\mathbf Q}_b}{\lVert\widetilde{\mathbf Q}_b\rVert_F}$\;
-        $\Sigma_b\gets\tfrac12(\Gamma_{b,\mathrm{train}}+\Gamma_{b,\mathrm{valid}})
-            +\varepsilon_b\mathbf I_{d_b}$\;
-        $\mathbf U_b\gets$ thin-QR basis of the eigenvectors for the $r$ largest
-            eigenvalues of $\Sigma_b^{-1}\mathbf Q_b$ from~\eqref{eq:asrr-moments}\;
-        $\mathbf B_b(\lambda)\gets$ rotate the principal directions of $\mathbf G_b$ toward
-            $\mathbf U_b$ by $\phi_j(\lambda)$ from~\eqref{eq:asrr-rotation},
-            for each $\lambda\in\Lambda$\;
+            \qquad e_b\gets\operatorname{RelError}(\mathbf Z_b,\mathbf G_b)$\;
+        \ASRRStage{Estimate the statistical basis}
+        $(\mathbf Q_b,\boldsymbol\Sigma_b)\gets
+            \operatorname{Moments}((S_\tau^{\mathrm{train}},S_\tau^{\mathrm{valid}})_\tau,J_b)$
+            using~\eqref{eq:asrr-moments}\;
+        $\mathbf U_b\gets\operatorname{Orthonormalize}
+            (\operatorname{GenEig}_r(\mathbf Q_b,\boldsymbol\Sigma_b))$\;
+        \ASRRStage{Rotate by the allowed fraction of each principal angle}
+        $\mathbf B_b(\lambda)\gets\operatorname{Rotate}(\mathbf G_b,\mathbf U_b,
+            \min(1,\lambda e_b))$ for $\lambda\in\Lambda$ by~\eqref{eq:asrr-rotation}\;
     }
     $\mathbf B(\lambda)\gets\operatorname{blockdiag}
-        (\mathbf B_{b(1)}(\lambda),\ldots,\mathbf B_{b(H)}(\lambda))$\;
-    $\widehat\lambda\gets\arg\max_{\lambda\in\Lambda}
-        \operatorname{Acc}_{\rm valid}^{\rm ref}(\mathbf B(\lambda))$\;
-    $\widehat\eta\gets\arg\max_{\eta\in\mathcal H}
-        \operatorname{Acc}_{\rm valid}(\mathbf B(\widehat\lambda),\eta)$\;
-    \Return $(\mathbf B(\widehat\lambda),\widehat\eta)$\;
+        (\mathbf B_{b(1)}(\lambda),\ldots,\mathbf B_{b(H)}(\lambda))$
+        for $\lambda\in\Lambda$\;
+    \Return $\{\mathbf B(\lambda)\}_{\lambda\in\Lambda}$\;
 \end{algorithm}
 
 \paragraph*{Signed basis.}
-We represent the layer weights in a basis shared across tasks. Its
-signed form represents the assignment vector from
-Section~\ref{sec:method-signed-merge}. It fixes which weights share a
-coefficient and with what relative sign, while each task learns its own
-coefficient values. Stacking the $P$ permitted entries of the weight
-matrix $\mathbf W_\tau$ in neuron order gives
+For each block, we collect the incoming weights from the aligned
+task averages $\overline{\mathbf W}_\tau$ into a matrix
 \[
-    \mathbf w_\tau=\mathbf G\mathbf c_\tau,
-    \qquad \mathbf G\in\mathbb R^{P\times m},
-    \qquad \mathbf c_\tau\in\mathbb R^m.
-\]
-
-We normalize the incoming Dense weight columns, align and average the
-fits within each task, and align the resulting task means
-$\overline{\mathbf W}_\tau$ (Appendix~\ref{app:asrr-construction}). We
-split each aligned list of neurons with identical inputs into equal
-consecutive \emph{blocks}. Each neuron $h$ uses the basis of its block
-$b(h)$ with its own coefficients,
-giving one diagonal copy per neuron. To build the weight profiles, we
-take the $d_b$ common input rows $J_b$ and neuron columns $b$ from each
-task mean and place the submatrices side by side, giving
-\[
-    \mathbf G=\operatorname{blockdiag}\!\bigl(
-        \mathbf G_{b(1)},\ldots,\mathbf G_{b(H)}\bigr),
-    \qquad
     \mathbf Z_b=\bigl[(\overline{\mathbf W}_1)_{J_b,b}\ \cdots\
-                       (\overline{\mathbf W}_T)_{J_b,b}\bigr].
+                       (\overline{\mathbf W}_T)_{J_b,b}\bigr]
+        \in\mathbb R^{d_b\times T|b|}.
 \]
-
-If two input positions pass SRR's zero-log-ratio test~\eqref{eq:method-srr-ratio}
-with a consistent relative sign across tasks and neurons in the block,
-their rows in $\mathbf Z_b$ agree up to that sign. To measure how
-closely two fitted rows satisfy this relation, we compare one row with
-the other and with its negative. Both squared distances follow from the
-rows' squared norms and inner product, which are entries of the Gram
-matrix $\mathbf Z_b\mathbf Z_b^{\mathsf T}$. We therefore apply
-SignedMerge to the Gram matrix after Frobenius normalization, which
-preserves the merge order. Under the conditions of
-Lemma~\ref{lem:theory-signed-merge}, this recovers the exact partition.
-For fitted profiles, the relative projection error $e_b$ measures how
-much they must change to satisfy the selected ties. The smaller this
-error, the less rotation we allow toward the statistical basis
-(Proposition~\ref{prop:theory-asrr-ties}). With $r=m/H$ coefficients
-per neuron, we obtain
+Each row is the weight profile of one input across neurons and tasks.
+Frobenius normalization preserves the merge order in
+Section~\ref{sec:method-signed-merge}, so we use
 \[
     \mathbf A_b=
         \frac{\mathbf Z_b\mathbf Z_b^{\mathsf T}}
              {\lVert\mathbf Z_b\mathbf Z_b^{\mathsf T}\rVert_F},
     \qquad
-    \mathbf G_b=\operatorname{SignedMerge}_r(\mathbf A_b),
-    \qquad
-    e_b=\frac{\lVert\mathbf Z_b-\mathbf G_b\mathbf G_b^{\mathsf T}\mathbf Z_b\rVert_F}
-              {\lVert\mathbf Z_b\rVert_F}.
+    \mathbf G_b=\operatorname{SignedMerge}_r(\mathbf A_b)
+        \in\mathbb R^{d_b\times r}.
 \]
-A zero matrix contributes zero when divided by its norm, and $e_b=0$
-when $\mathbf Z_b=0$.
+Lemma~\ref{lem:theory-signed-merge} gives conditions for exact recovery
+of the partition and relative signs. Before rotation, the relative
+reconstruction error is
+\[
+    e_b=
+    \frac{\lVert\mathbf Z_b-\mathbf G_b\mathbf G_b^{\mathsf T}\mathbf Z_b\rVert_F}
+         {\lVert\mathbf Z_b\rVert_F}.
+\]
+If $\mathbf Z_b=\mathbf 0$, we set $\mathbf A_b=\mathbf 0$ and $e_b=0$.
 
 \paragraph*{Statistical basis.}
-Tying weights can make a neuron insensitive to an input contrast that
-distinguishes classes. Rotating the signed basis toward such a contrast
-lets the neuron respond to it with the same number of coefficients.
+Under the signed constraints, every neuron $h\in b$ uses the same
+input projection,
+\[
+    \mathbf w_{\tau,h}^{\mathsf T}\mathbf x_{J_b}
+    =\mathbf c_{\tau,h}^{\mathsf T}\mathbf G_b^{\mathsf T}\mathbf x_{J_b}.
+\]
+No choice of coefficients can recover input differences orthogonal to
+the span of $\mathbf G_b$. We seek directions along which differences
+between class means persist across the train and valid sets of each
+train task.
 
-To choose directions for this rotation, we look for differences between
-class means that recur in the train and valid sets of the same task.
-For each train task $\tau$, the index $s\in\{\mathrm{train},\mathrm{valid}\}$
-specifies which of its two samples supplies the class means.
-Let $\bar{\mathbf x}_{\tau c}^{(s)}$ be the mean input on $J_b$ for
-class $c$ in $S_\tau^s$. Its offset from the mean across
-the $C_\tau$ classes is
+For task $\tau$ and set $s\in\{\mathrm{train},\mathrm{valid}\}$, let
+$\bar{\mathbf x}_{\tau c}^{(s)}$ be the mean of $\mathbf x_{J_b}$ in
+class $c$. We center these means across the $C_\tau$ classes,
 \[
     \boldsymbol\mu_{\tau c}^{(s)}
     =\bar{\mathbf x}_{\tau c}^{(s)}
-     -\frac{1}{C_\tau}\sum_{a=1}^{C_\tau}\bar{\mathbf x}_{\tau a}^{(s)}.
+     -\frac{1}{C_\tau}\sum_{k=1}^{C_\tau}\bar{\mathbf x}_{\tau k}^{(s)}.
 \]
+Along a direction $\mathbf u$, the projected means are
+\[
+    a_c=\mathbf u^{\mathsf T}\boldsymbol\mu_{\tau c}^{(\mathrm{train})},
+    \qquad
+    b_c=\mathbf u^{\mathsf T}\boldsymbol\mu_{\tau c}^{(\mathrm{valid})}.
+\]
+For independent uniform class indices $c,k$ within each task,
+centering gives $\mathbb E_{c,k}[a_kb_c]=0$. Expanding the squared
+distances for random and matched pairs gives
+\[
+    \mathbb E_{\tau,c,k}\bigl[(b_c-a_k)^2-(b_c-a_c)^2\bigr]
+    =2\mathbb E_{\tau,c}[a_cb_c].
+\]
+A positive value means that projected valid class means are closer on
+average to their matching train means than to randomly chosen ones.
 
-Along a given direction, the product of the projected train and
-valid offsets is positive when the class lies on the same side of
-the mean in both samples. The outer product of the two offset vectors
-gives this score for every direction. We average these matrices over
-tasks and classes, symmetrize with
-$\operatorname{sym}(M)=\tfrac12(M+M^{\mathsf T})$, and divide by the
-Frobenius norm of the result.
-
-To measure within-class variation, we subtract each example's class
-mean within its task and sample. Let $\Gamma_{b,s}$ be the covariance
-of these block residuals from sample $s$ across tasks. We average over
-the uniform distribution on the two samples so that the covariance,
-like the symmetrized signal, is invariant to exchanging them. With
-regularization $\varepsilon_b>0$, we obtain
+Even classes with distant means may overlap. We therefore measure this
+matching advantage relative to within-class variation. Let
+$\boldsymbol\Gamma_{b,s}$ be the covariance of within-class residuals
+pooled across train tasks. With $\operatorname{sym}$ denoting the
+symmetric part and $\varepsilon_b>0$, define
 \begin{equation}
     \begin{aligned}
         \widetilde{\mathbf Q}_b
@@ -503,94 +462,237 @@ regularization $\varepsilon_b>0$, we obtain
                 \bigl(\boldsymbol\mu_{\tau c}^{(\mathrm{valid})}\bigr)^{\mathsf T}\right],
         \qquad \mathbf Q_b=\frac{\widetilde{\mathbf Q}_b}
                                  {\lVert\widetilde{\mathbf Q}_b\rVert_F},\\
-        \Sigma_b&=\mathbb E_s[\Gamma_{b,s}]+\varepsilon_b\mathbf I_{d_b}
-            =\tfrac12
-            (\Gamma_{b,\mathrm{train}}+\Gamma_{b,\mathrm{valid}})
-            +\varepsilon_b\mathbf I_{d_b}.
+        \boldsymbol\Sigma_b&=\tfrac12(\boldsymbol\Gamma_{b,\mathrm{train}}+
+            \boldsymbol\Gamma_{b,\mathrm{valid}})+\varepsilon_b\mathbf I_{d_b}.
     \end{aligned}
     \label{eq:asrr-moments}
 \end{equation}
-
-We seek directions with large repeatable class differences relative to
-within-class variation. Rescaling $\mathbf u$ preserves this ratio, so
-we can fix its denominator to one. The Lagrange multiplier condition
-then gives
+If $\widetilde{\mathbf Q}_b=\mathbf 0$, we set $\mathbf Q_b=\mathbf 0$.
+Since symmetrization preserves quadratic forms,
 \[
-    \max_{\mathbf u\ne0}
-    \frac{\mathbf u^{\mathsf T}\mathbf Q_b\mathbf u}
-         {\mathbf u^{\mathsf T}\Sigma_b\mathbf u}
-    =\max_{\mathbf u^{\mathsf T}\Sigma_b\mathbf u=1}
-       \mathbf u^{\mathsf T}\mathbf Q_b\mathbf u,
-    \qquad \mathbf Q_b\mathbf u=\nu\Sigma_b\mathbf u.
+    \mathbf u^{\mathsf T}\widetilde{\mathbf Q}_b\mathbf u
+    =\mathbb E_{\tau,c}\!\left[
+        (\mathbf u^{\mathsf T}\boldsymbol\mu_{\tau c}^{(\mathrm{train})})
+        (\mathbf u^{\mathsf T}\boldsymbol\mu_{\tau c}^{(\mathrm{valid})})\right]
+    =\mathbb E_{\tau,c}[a_cb_c].
 \]
-At each solution, $\nu$ equals the ratio in that direction.
-Orthonormalizing the eigenvectors for the $r$ largest eigenvalues of
-$\Sigma_b^{-1}\mathbf Q_b$ gives the statistical basis $\mathbf U_b$.
+We use the generalized Rayleigh quotient
+\[
+    \rho_b(\mathbf u)=
+    \frac{\mathbf u^{\mathsf T}\mathbf Q_b\mathbf u}
+         {\mathbf u^{\mathsf T}\boldsymbol\Sigma_b\mathbf u},
+    \qquad \mathbf u\ne\mathbf 0.
+\]
+The numerator is proportional to the matching advantage. The denominator
+is the within-class variance with a positive ridge, so it never vanishes.
+
+For $r$ directions, we maximize the sum of their quotients. Scale
+invariance lets us set each denominator to one. Orthogonality in the
+same metric prevents counting a direction twice. Thus, for
+$\mathbf V=[\mathbf v_1\ \cdots\ \mathbf v_r]$,
+\[
+    \mathbf V^{\mathsf T}\boldsymbol\Sigma_b\mathbf V=\mathbf I_r
+    \quad\Longrightarrow\quad
+    \sum_{j=1}^r\rho_b(\mathbf v_j)
+    =\operatorname{tr}(\mathbf V^{\mathsf T}\mathbf Q_b\mathbf V).
+\]
+By Lemma~\ref{lem:theory-statistical-subspace}, the $r$ leading
+generalized eigenvectors of
+\[
+    \mathbf Q_b\mathbf u=\nu\boldsymbol\Sigma_b\mathbf u
+\]
+span an optimal subspace. Thin QR gives a Euclidean orthonormal basis
+$\mathbf U_b$ of this same subspace for the rotation.
+When $\mathbf Q_b=\mathbf 0$, every rank-$r$ subspace is optimal.
+In this case, we use the subspace returned by the eigensolver
+(Appendix~\ref{app:asrr-construction}).
 
 \paragraph*{Relaxing the ties.}
-To rotate the signed span toward the statistical span, we first pair
-directions in the two spaces. The paired orthonormal bases
-$\mathbf G_b\mathbf L$ and $\mathbf U_b\mathbf R$, with columns
-$\mathbf x_j$ and $\mathbf y_j$, respectively, follow from the SVD
-of the matrix of inner products,
+To rotate the signed basis toward the statistical basis, we pair their
+directions using the SVD
 \[
-    \begin{aligned}
-        \mathbf G_b^{\mathsf T}\mathbf U_b
-            &=\mathbf L\operatorname{diag}(\cos\theta_1,\ldots,\cos\theta_r)
-              \mathbf R^{\mathsf T},\\
-        (\mathbf G_b\mathbf L)^{\mathsf T}(\mathbf U_b\mathbf R)
-            &=\operatorname{diag}(\cos\theta_1,\ldots,\cos\theta_r).
-    \end{aligned}
+    \mathbf G_b^{\mathsf T}\mathbf U_b
+        =\mathbf L\operatorname{diag}(\cos\theta_1,\ldots,\cos\theta_r)
+          \mathbf R^{\mathsf T}.
 \]
-The off-diagonal inner products vanish, so the projection of
-$\mathbf y_j$ onto the signed span is $\mathbf x_j\cos\theta_j$.
-For $\theta_j>0$, its remaining component has length $\sin\theta_j$
-and unit direction $\mathbf q_j$. For $\theta_j=0$, we set $\mathbf q_j=\mathbf 0$.
+The corresponding columns $\mathbf x_j$ of $\mathbf G_b\mathbf L$ and
+$\mathbf y_j$ of $\mathbf U_b\mathbf R$ form principal angles
+$\theta_j\in[0,\pi/2]$. We normalize the component of $\mathbf y_j$
+orthogonal to the signed subspace whenever it is nonzero,
+\[
+    \mathbf q_j=
+    \begin{cases}
+        \dfrac{\mathbf y_j-\cos\theta_j\,\mathbf x_j}{\sin\theta_j},
+            & \theta_j>0,\\[6pt]
+        \mathbf 0, & \theta_j=0.
+    \end{cases}
+\]
+For $t\in[0,1]$, rotating $\mathbf x_j$ toward $\mathbf y_j$ by
+$t\theta_j$ gives
+\[
+    \mathbf z_j(t)=\cos(t\theta_j)\,\mathbf x_j
+        +\sin(t\theta_j)\,\mathbf q_j.
+\]
+Distinct principal pairs span mutually orthogonal subspaces, so the
+rotated directions are orthonormal.
 
-The block residual $e_b$ determines how far we rotate each $\mathbf x_j$
-toward $\mathbf y_j$ (see Proposition~\ref{prop:theory-asrr-ties} for the
-local stability bound). We rotate each principal direction by the same
-fraction of its angle so that the block follows a shortest path from the
-signed to the statistical subspace. Sharing the scale $\lambda\in\Lambda$
-across blocks keeps the validation search one-dimensional, with each
-block's residual $e_b$ determining its rotation fraction.
-The fraction grows with the residual and is capped at one, giving
+The reconstruction error $e_b$ measures how closely the fitted weights
+follow the inferred ties. Even an exact tie may discard class information.
+We nevertheless seek to preserve well-supported ties and allow greater
+departures from those that explain the fitted weights less accurately.
+With a common scale $\lambda\geq 0$ selected on valid tasks, we rotate
+each principal direction through the same fraction of its angle,
 \begin{equation}
-    \phi_j(\lambda)=\min(1,\lambda e_b)\,\theta_j.
+    t_b=\min(1,\lambda e_b),
+    \qquad \phi_j(\lambda)=t_b\,\theta_j.
     \label{eq:asrr-rotation}
 \end{equation}
-Rotating each pair through $\phi_j(\lambda)$ and returning to the
-original coefficient coordinates gives
+Lemma~\ref{lem:theory-asrr-rotation} shows that this rule bounds the
+change in reconstructed weights by a multiple of the original residual.
+It also minimizes the remaining distance to the statistical subspace
+when the allowed displacement from the signed subspace is $\lambda e_b$
+times the initial distance between the two subspaces.
+
+Returning to the original coefficient coordinates gives
 \[
-    \mathbf z_j(\lambda)=\cos\phi_j(\lambda)\,\mathbf x_j
-        +\sin\phi_j(\lambda)\,\mathbf q_j,
-    \qquad
-    \mathbf B_b(\lambda)=[\mathbf z_1(\lambda)\ \cdots\ \mathbf z_r(\lambda)]\mathbf L^{\mathsf T}.
+    \mathbf B_b(\lambda)=
+    [\mathbf z_1(t_b)\ \cdots\ \mathbf z_r(t_b)]\mathbf L^{\mathsf T}.
 \]
-If $e_b=0$ or $\lambda=0$, the rotation returns $\mathbf G_b$.
-For $\lambda e_b\ge1$, the rotated span reaches that of $\mathbf U_b$.
+At $e_b=0$, the signed basis is preserved for every $\lambda$.
+At $\lambda e_b\geq 1$, the rotated basis spans the statistical subspace.
+Stacking the weights by neuron as in Algorithm~\ref{alg:asrr} gives
+\[
+    \mathbf w_\tau=\mathbf B(\lambda)\mathbf c_\tau,
+    \qquad \mathbf B(\lambda)\in\mathbb R^{P\times m},
+    \qquad \mathbf c_\tau\in\mathbb R^m.
+\]
+The rotated basis generalizes the discrete assignments of
+Section~\ref{sec:network-structure}. A weight may now depend on several
+coefficients through a linear combination shared across tasks, while
+the number of independent coefficients remains $m$.
+
+\paragraph*{A two-input example.}
+Consider the two inputs from the Introduction. Let classes A ($Y=1$)
+and B ($Y=-1$) be equally likely. For both train and valid examples,
+assume that the input vector $\mathbf X=(X_1,X_2)^{\mathsf T}$ follows
+\[
+    \mathbf X\mid Y=y\sim\mathcal N\!\left(
+        \frac{y}{\sqrt{2}}\begin{pmatrix}1\\-1\end{pmatrix},
+        \begin{pmatrix}
+            \sigma^2 & \kappa\\
+            \kappa & \sigma^2
+        \end{pmatrix}
+    \right),
+    \qquad |\kappa|<\sigma^2.
+\]
+Let the rows of $\mathbf Z_b$ be distinct with positive inner product.
+For $r=1$, signed merging imposes equal weights, so $e_b>0$ and each
+neuron sees only $X_1+X_2$. Swapping the inputs exchanges the class
+distributions but preserves this sum. Any classifier using this block
+alone has error $1/2$.
+
+To isolate the directions preserved and discarded by the tie, we use
+orthonormal coordinates
+\[
+    X_+=\frac{X_1+X_2}{\sqrt{2}},
+    \qquad
+    X_-=\frac{X_1-X_2}{\sqrt{2}}.
+\]
+Equal within-class variances make the sum and difference conditionally
+uncorrelated. By Gaussianity, they are conditionally independent, with
+\[
+    X_+\mid Y=y\sim\mathcal N(0,\sigma_+^2),
+    \qquad
+    X_-\mid Y=y\sim\mathcal N(y,\sigma_-^2),
+\]
+where $\sigma_+^2=\sigma^2+\kappa$ and $\sigma_-^2=\sigma^2-\kappa$.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{asrr_basis_rotation.pdf}
+    \caption{\textbf{How aSRR relaxes a weight tie.}
+        (a) The signed basis projects both class means onto the same point.
+        (b) The signed basis has relative reconstruction error $e_b=1/6$.
+        With $\lambda=2$, aSRR rotates toward the statistical direction by
+        the largest allowed angle, $30^\circ$. The curve shows the Bayes
+        error over the allowed range.
+        (c) The projected means are now $-0.5$ and $0.5$, still with one
+        coefficient per neuron. The curves in (a) and (c) show the projected
+        densities for $\sigma_+=0.24$ and $\sigma_-=0.16$.}
+    \label{fig:asrr-gaussian}
+\end{figure}
+
+Only $X_-$ carries class information. Substituting the centered
+population means $\boldsymbol\mu_y=(0,y)^{\mathsf T}$ and the
+within-class variances into~\eqref{eq:asrr-moments} gives
+\[
+    \mathbf Q_b=
+    \begin{pmatrix}
+        0 & 0\\
+        0 & 1
+    \end{pmatrix},
+    \qquad
+    \boldsymbol\Sigma_b=
+    \begin{pmatrix}
+        \sigma_+^2+\varepsilon_b & 0\\
+        0 & \sigma_-^2+\varepsilon_b
+    \end{pmatrix}.
+\]
+\begin{samepage}
+For any nonzero direction $\mathbf v=(v_+,v_-)^{\mathsf T}$, the
+generalized Rayleigh quotient becomes
+\[
+    \rho_b(\mathbf v)=
+    \frac{v_-^2}
+         {(\sigma_+^2+\varepsilon_b)v_+^2+
+          (\sigma_-^2+\varepsilon_b)v_-^2}
+    \leq\frac{1}{\sigma_-^2+\varepsilon_b}.
+\]
+Since $v_+$ enters only the denominator, equality holds exactly when
+$v_+=0$. Thus the statistical basis selects $X_-$ for any $\varepsilon_b>0$.
+\end{samepage}
+
+In this model, the Bayes error decreases strictly throughout the
+$90^\circ$ rotation from $X_+$ to $X_-$ (Appendix~\ref{app:asrr-bayes}).
+Even a partial rotation separates the projected means with one
+coefficient per neuron (Figure~\ref{fig:asrr-gaussian}).
+
+In general, class means and covariances can miss distinctions captured
+by the fitted weights. Table~\ref{tab:transfer-statistical} compares
+aSRR with the statistical basis alone.
 
 \subsection{Refitting and selection}
 \label{sec:method-selection}
 
-For coefficient refits with Adam, we compare the candidate scales on
-valid episodes at the largest train size. Each candidate uses a common
-reference refit of the coefficients, biases and output weights. We
-select the scale with the highest mean valid accuracy over the
-reference epochs, breaking ties by lower valid cross-entropy.
+For plain aSRR in MLPs, we select the rotation scale $\lambda$ on valid
+tasks at the largest train size. For each candidate basis $\mathbf B(\lambda)$
+from Algorithm~\ref{alg:asrr}, we refit the coefficients, hidden biases
+and output layer separately in each valid episode using a common Adam
+learning rate and epoch range.
+We select the scale whose best epoch yields the highest mean accuracy
+across valid episodes.
 
 We keep the selected basis fixed across train sizes. For each size,
-we select the Adam rate and epoch by the same valid criterion. Each
-new task fits its own numerical parameters on its training sample.
+we select a single Adam learning rate and epoch on valid episodes for
+all test episodes. At both stages, lower mean valid cross-entropy
+breaks accuracy ties. Each test episode fits fresh numerical parameters
+on its train set using the selected settings.
+Section~\ref{sec:transfer-cnn} describes the selection procedure for CNNs.
 
 \subsection{Learning an adaptation metric}
 \label{sec:method-metric}
 
-On a train task $\tau$, let $\mathbf g_\tau^{\mathrm{train}}$ and
+A transferable basis determines the directions in which weights can
+change during adaptation. With limited training data, gradient estimates
+along some of these directions may be unreliable.
+
+To illustrate how the basis affects adaptation, consider a single SGD
+step on the coefficients of one layer, holding all other parameters
+fixed. On a train task $\tau$, let $\mathbf g_\tau^{\mathrm{train}}$ and
 $\mathbf g_\tau^{\mathrm{valid}}$ be the gradients of its train and valid
-losses with respect to the same layer weights. An SGD step of size
-$\alpha$ on the coefficients of an orthonormal basis $\mathbf B$ changes
-the weights by $-\alpha\mathbf B\mathbf B^{\mathsf T}
+losses with respect to this layer's weights before the step. For an
+orthonormal basis $\mathbf B$ and step size $\alpha>0$, the weights change by
+$-\alpha\mathbf B\mathbf B^{\mathsf T}
 \mathbf g_\tau^{\mathrm{train}}$. To first order, the losses change by
 \[
     \begin{aligned}
@@ -602,10 +704,11 @@ the weights by $-\alpha\mathbf B\mathbf B^{\mathsf T}
                             \mathbf B^{\mathsf T}\mathbf g_\tau^{\mathrm{train}}\rangle.
     \end{aligned}
 \]
-When the inner product is negative, a sufficiently small step reduces
-the train loss and increases the valid loss. We use the valid loss across
-train tasks to learn a shared transformation of the directions available
-for adaptation.
+When the inner product is negative, a sufficiently small SGD step
+reduces the train loss and increases the valid loss. Rescaling the step
+cannot reverse this first-order effect. Since
+$\mathbf B\mathbf B^{\mathsf T}$ weights all retained directions equally,
+we learn to rescale and mix them.
 
 For each adapted layer, a linear map $\mathbf T$ acts on the shared start
 $\mathbf v_0$ and the coefficient correction $\mathbf B\Delta\mathbf c_\tau$.
@@ -619,6 +722,25 @@ In the MLP first layer we learn initial coefficients $\mathbf c_0$ and set
 $\mathbf v_0=\mathbf B\mathbf c_0$. In CNN layers we learn $\mathbf v_0$
 directly as a dense weight vector.
 
+With the transformed basis $\mathbf T\mathbf B$, an SGD step on the
+coefficients gives
+\begin{equation}
+    \Delta\mathbf w_\tau=-\alpha\mathbf K_T\mathbf g_\tau^{\mathrm{train}},
+    \qquad \mathbf K_T=\mathbf T\mathbf B\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}.
+    \label{eq:asrr-metric-step}
+\end{equation}
+The positive semidefinite operator $\mathbf K_T$ preconditions the train
+gradient. The corresponding first-order change in valid loss is
+\[
+    \Delta L_\tau^{\mathrm{valid}}\approx
+    -\alpha(\mathbf g_\tau^{\mathrm{valid}})^{\mathsf T}
+    \mathbf K_T\mathbf g_\tau^{\mathrm{train}}.
+\]
+Learning $\mathbf T$ allows us to favor updates that reduce the valid
+loss across train tasks. The transformation can change both the adaptation
+subspace and the relative update scales while preserving the task-specific
+coefficient budget.
+
 We parameterize $\mathbf T$ by dense factors along the axes of the weight
 tensor, each initialized to the identity. For a weight matrix $\mathbf W$
 with inputs along rows and outputs along columns, the map takes $\mathbf W$ to
@@ -628,21 +750,11 @@ and shares them across its blocks. A convolution uses separate factors
 for input channels, output channels and flattened spatial positions in
 the kernel. In vectorized coordinates the factors form a Kronecker product.
 
-With the transformed basis $\mathbf T\mathbf B$, an SGD step on the
-coefficients gives
-\begin{equation}
-    \Delta\mathbf w_\tau=-\alpha\mathbf K_T\mathbf g_\tau^{\mathrm{train}},
-    \qquad \mathbf K_T=\mathbf T\mathbf B\mathbf B^{\mathsf T}\mathbf T^{\mathsf T}.
-    \label{eq:asrr-metric-step}
-\end{equation}
-The positive semidefinite operator $\mathbf K_T$ preconditions the train
-gradient. The dense factors can mix weight coordinates and thereby change
-the adaptation subspace and the scales of its updates at a fixed
-task-specific coefficient budget.
-
-On each train task we take one SGD step on the adaptable parameters
-using its train set. We differentiate the cross-entropy on its valid set
-through that step (\citet{finn2017model}) to learn the factors, the shared
-initialization and the step sizes. The recovered basis remains fixed. For
-a new task we reuse the basis, factors and shared start, and fit the
-coefficient correction and remaining adaptable parameters on its train set.
+On each train task, we differentiate the cross-entropy on its valid set
+through one SGD step on the adaptable parameters using its train set
+(\citet{finn2017model}). We learn the factors, shared initialization and
+inner step sizes while keeping $\mathbf B$ fixed. On a new task, we reuse the
+basis, factors and initialization and fit the coefficient correction and
+remaining adaptable parameters on its train set.
+At test time, we use Adam for MLPs (Section~\ref{sec:transfer-sample-size})
+and SGD for CNNs (Section~\ref{sec:transfer-cnn}).

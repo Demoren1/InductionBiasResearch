@@ -1,22 +1,19 @@
 \section{Theoretical analysis}
 \label{sec:theory}
 
-We characterize when aligned weights from train tasks identify the
-partition of weight indices by code, then give conditions under which
-SRR recovers this partition from within-neuron ratios. For fitted
-weights, we show that aSRR converges locally to the signed span that
-SRR identifies within each neuron.
+We study when fitted weights identify a unique sharing pattern and when
+SRR recovers it. For aSRR, we establish the stability of signed merging,
+prove Bayes optimality of the statistical subspace under a Gaussian task
+model, and show when the rotated subspace converges to the exact signed
+span as weight perturbations vanish.
 
 \subsection{Information preserved by neuron rescaling}
 \label{sec:theory-observations}
 
-We use the observation model~\eqref{eq:theory-observation} from
-Section~\ref{sec:method-srr}. Fix an ordering of $\mathcal E$ and
-collect the $E=|\mathcal E|$ nonzero weights on task $\tau$ in
-$\mathbf w_\tau\in(\mathbb R\setminus\{0\})^E$. Column normalization
-changes only the scales. With one code per index ($m=E$),
-setting all signs and scales to $1$ and taking $c_p=w_p$ fits any
-observations.
+Under model~\eqref{eq:theory-observation}, column normalization changes
+only the neuron scales. Fix an ordering of $\mathcal E$ and collect
+the $E=|\mathcal E|$ nonzero weights of task $\tau$ in
+$\mathbf w_\tau\in(\mathbb R\setminus\{0\})^E$.
 
 For $\mathbf x\in\mathbb R^E$, define the centering operator
 $\boldsymbol\Pi:\mathbb R^E\to\mathbb R^E$ by
@@ -24,20 +21,27 @@ $\boldsymbol\Pi:\mathbb R^E\to\mathbb R^E$ by
     (\boldsymbol\Pi\mathbf x)_p
         :=x_p-\operatorname{mean}_{q:\,h(q)=h(p)}x_q ,
 \end{equation*}
-where $q$ ranges over $\mathcal E$.
-Applied to log magnitudes, it removes the unknown neuron scales.
-The centered observations are
+where $q$ ranges over $\mathcal E$. Centering the log magnitudes removes
+the unknown neuron scales, giving
 \begin{equation}
     \mathbf y_\tau:=\boldsymbol\Pi\log|\mathbf w_\tau|
         \in\mathbb R^E.
     \label{eq:theory-contrasts}
 \end{equation}
-The logarithms and absolute values act coordinatewise.
+For distinct positions $p,q$ in the same neuron, centering subtracts
+the same value from both entries, so
+\[
+    y_{\tau,p}-y_{\tau,q}
+    =\log|w_{\tau,p}|-\log|w_{\tau,q}|
+    =\log\left|\frac{w_{\tau,p}}{w_{\tau,q}}\right|.
+\]
+Thus $\mathbf y_\tau$ retains every log-ratio used by SRR
+in~\eqref{eq:method-srr-ratio}.
 
-Let $\mathbf u\in\mathbb R^m$ contain one log magnitude per code.
-The \emph{contrast space} of $g$ consists of the vectors obtained
-by repeating each $u_j$ at all positions assigned to code $j$ and
-centering within neurons.
+Which log-ratios can a partition $g$ produce? Let the log code magnitudes
+$\mathbf u\in\mathbb R^m$ vary freely. Repeating each $u_j$ at the
+positions assigned to code $j$ and centering within neurons gives the
+\emph{contrast space} of $g$,
 \begin{equation}
     \mathcal S
     :=\left\{\boldsymbol\Pi (u_{g(p)})_{p=1}^E :
@@ -45,48 +49,34 @@ centering within neurons.
        \subseteq\mathbb R^E.
     \label{eq:theory-contrast-space}
 \end{equation}
-This space contains all possible centered log magnitudes for the
-fixed partition $g$. Each observed $\mathbf y_\tau$ belongs
-to it, with
+Each observation $\mathbf y_\tau$ belongs to $\mathcal S$ by taking
 $u_j=\log|c_{\tau,j}|$.
 
-Signs carry additional information. For each index $p$, define
-its normalized sign profile across tasks by
-\begin{equation}
-    b_{\tau,p}:=\operatorname{sign}(w_{\tau,p}w_{1,p}),
-    \qquad
-    \mathbf b_p
-      :=(b_{\tau,p})_{\tau=1}^T\in\{-1,1\}^T.
-    \label{eq:theory-sign-profile}
-\end{equation}
-Multiplication by the first sign cancels the fixed assignment sign.
-Thus indices assigned to the same code have the same normalized profile.
+The entry $b_{\tau,p}$ of the sign profile $\mathbf b_p$
+in~\eqref{eq:theory-sign-profile} also removes the fixed sign $\sigma_p$
+by comparison with the first task. Positions sharing a code therefore
+have identical normalized profiles.
 
-\subsection{Exact and generic identification}
+\subsection{Identifiability and recovery by SRR}
 \label{sec:theory-recovery}
 
-Let $\mathcal G$ be a finite family of candidate partitions of
-$\mathcal E$, including the true partition $g$. Code labels are
-arbitrary. We compare partitions up to renaming. For a candidate
-$g'$, we use primes on quantities built from that partition. Thus
-$m'$ is its number of codes and $\mathcal S'$ is the space
-in~\eqref{eq:theory-contrast-space} with $g'$ in place of $g$.
+With one code per position ($m=E$), setting $c_{\tau,p}=w_{\tau,p}$
+and all assignment signs and scales to one fits any observations.
+We therefore consider a finite family $\mathcal G$ of partitions
+containing $g$, up to code relabeling. Write $m'$ and $\mathcal S'$
+for the number of codes and the contrast space of a candidate $g'$.
 
 \begin{definition}[Compatibility with the weights from train tasks]
     \label{def:theory-compatible-partition}
-    A candidate partition $g'$ is \emph{compatible} with the observed
-    weights if there is one choice of signs $\sigma'_p\in\{-1,1\}$
-    for all tasks such that, on every task $\tau$, some code values
-    $c_{\tau,j}\ne0$ and neuron scales $s_{\tau,h}>0$ satisfy
-    \begin{equation*}
-        w_{\tau,p}=\frac{\sigma'_p c_{\tau,j}}{s_{\tau,h}}
-    \end{equation*}
-    at every $p=(i,h)\in\mathcal E$ with candidate label $j=g'(p)$.
-    Code values and scales are fitted separately on each task for this partition.
+    A partition $g'$ is \emph{compatible} with the observed weights
+    if there are fixed signs $\sigma'_p\in\{-1,1\}$ and, for each
+    task $\tau$, nonzero code values $c'_{\tau,j}$ and positive
+    neuron scales $s'_{\tau,h}$ such that
+    \[
+        w_{\tau,p}=\frac{\sigma'_p c'_{\tau,g'(p)}}{s'_{\tau,h(p)}}
+        \qquad\text{for every }p\in\mathcal E.
+    \]
 \end{definition}
-
-For example, two weights assigned to the same code within a neuron
-must have equal magnitudes on every task.
 
 \begin{theorem}[Identification from finite observations]
     \label{thm:theory-finite-identification}
@@ -103,14 +93,16 @@ must have equal magnitudes on every task.
     Thus the observations uniquely determine the partition within
     $\mathcal G$ if and only if exactly one candidate satisfies both
     conditions.
-
 \end{theorem}
 
-The first condition in~\eqref{eq:theory-compatibility} means that
-all observed magnitudes can be reproduced using one magnitude per
-code and one positive scale per neuron on each task. The second
-requires the relative sign of any two weights sharing a code to
-remain fixed across tasks.
+The two conditions test magnitudes and relative signs separately without
+knowing $g$. Appendix~\ref{app:theory-identification} proves
+Theorem~\ref{thm:theory-finite-identification} and both corollaries below.
+
+Accidental equalities between code magnitudes can make a candidate
+compatible. We call log code magnitudes \emph{generic} outside an
+exceptional set of Lebesgue measure zero. A draw from any joint density
+is generic with probability one.
 
 \begin{corollary}[Compatibility for generic code magnitudes]
     \label{cor:theory-generic-identification}
@@ -128,37 +120,20 @@ remain fixed across tasks.
     \end{equation*}
 \end{corollary}
 
-Candidates can be checked from the observed weights using
-\eqref{eq:theory-compatibility}, without knowing the true partition
-$g$. Corollary~\ref{cor:theory-generic-identification}
-shows that one task with generic code magnitudes rules out
-candidates that fit only through accidental relations between
-code magnitudes. Any remaining candidate can reproduce every
-magnitude pattern generated by the true partition.
-If structural conditions exclude these alternatives within
-$\mathcal G$, one train task suffices for recovery without
-first estimating $\mathcal S$.
+Thus a candidate that passes the magnitude test on one generic task
+can reproduce every magnitude pattern generated by $g$.
 
-For a partition $g$, define its bipartite
-\emph{calibration graph} $G$ as follows.
-Its two vertex sets are the $m$ codes and the $H$ neurons.
-Each index $p\in\mathcal E$ gives an edge joining its code vertex
-$g(p)$ to its neuron vertex $h(p)$.
-Distinct weight indices give separate edges even when their endpoints
-coincide.
+The bipartite \emph{calibration graph} $G$ joins code $g(p)$ to neuron
+$h(p)$ by one edge per position $p\in\mathcal E$, allowing parallel edges.
+In the candidate graph $G'$, the magnitude test requires equal products
+on alternating edges of each cycle on every task
+(\citet[Theorem~34 and Remark~35]{kiraly2015algebraic},
+Appendix~\ref{app:theory-cycles}).
 
-The magnitude condition in Theorem~\ref{thm:theory-finite-identification}
-can be checked by cycles in $G'$.
-Products of magnitudes along alternating sides of every cycle must
-agree. These rank-one cycle relations become linear
-after taking logarithms (\citet[Theorem~34 and Remark~35]{kiraly2015algebraic}).
-Appendix~\ref{app:theory-cycles} gives the matrix criterion.
-
-If $G$ is connected, then
-$\dim\mathcal S=m-1$.
-For any candidate $g'$ using at most $m$ codes,
-$\dim\mathcal S'\le m-1$
-(Appendix~\ref{app:theory-dimension}). This gives the following consequence.
+When $G$ is connected, one common scale remains free and
+$\dim\mathcal S=m-1$ (Appendix~\ref{app:theory-dimension}).
+Since $\dim\mathcal S'\le m'-1$, inclusion $\mathcal S\subseteq\mathcal S'$
+with $m'\le m$ forces $m'=m$ and $\mathcal S'=\mathcal S$.
 
 \begin{corollary}[One generic task]
     \label{cor:theory-one-task}
@@ -169,21 +144,22 @@ $\dim\mathcal S'\le m-1$
     identifies the partition.
 \end{corollary}
 
-Thus recovering a partition can require fewer tasks than learning
-its entire contrast space.
+Signs can resolve magnitude ambiguities. If the $m$ codes have distinct
+normalized sign profiles, every compatible partition with at most $m$
+codes must group positions by profile. The relative sign of a tied
+pair is $\operatorname{sign}(w_{1,p}w_{1,q})$
+(Appendix~\ref{app:theory-sign-details}).
 
-Signs can identify the partition even when magnitudes are ambiguous.
-If the $m$ true codes have distinct normalized sign profiles and
-candidates use at most $m$ codes, the classes of indices with identical
-profiles form the true partition. For two indices $p,q$ assigned to
-the same code, their relative sign is
-$\operatorname{sign}(w_{1,p}w_{1,q})$.
-Appendix~\ref{app:theory-sign-details} quantifies sign diversity and errors.
+\paragraph*{Recovery by SRR.}
+SRR may fail even when the partition is unique. Suppose two neurons use
+codes $(1,2)$ and $(1,3)$. With distinct normalized sign profiles and
+a budget of three codes, the partition is identifiable. SRR cannot link
+the occurrences of code $1$ because the neurons share no second code.
+It uses signs only to check ties proposed from ratios.
 
-A repeated pair of distinct codes lets SRR link their occurrences
-across neurons. For each code $j$, let $G_j$ have a vertex for each
-neuron that uses $j$. Two vertices are adjacent if the neurons share
-another code. A single vertex counts as connected.
+For each code $j$, let $G_j$ have a vertex for each neuron that uses
+$j$. Two vertices are adjacent if the neurons share another code.
+A single vertex counts as connected.
 
 \begin{theorem}[Recovery by SRR from repeated code pairs]
     \label{thm:theory-pair-recovery}
@@ -198,12 +174,19 @@ another code. A single vertex counts as connected.
     sign choice per code if and only if every $G_j$ is connected.
 \end{theorem}
 
-The same conclusion holds for almost every choice of log code
-magnitudes on a single train task (Appendix~\ref{app:theory-pairs}).
-The connectivity condition characterizes recovery by pairwise SRR. In
-some sparse structures, longer cycles provide enough information to
-identify the sharing pattern even in the absence of repeated code pairs
-(Appendix~\ref{app:sparse-cycle-control}).
+One generic task also suffices for this conclusion, even when
+$\dim\mathcal S>1$ and a single observation cannot span $\mathcal S$.
+SRR makes finitely many ratio comparisons, and each accidental match
+requires a nontrivial linear equality between log code magnitudes
+(Appendix~\ref{app:theory-pairs}). Longer cycles can identify ties
+without repeated code pairs (Appendix~\ref{app:sparse-cycle-control}).
+
+\subsection{Stability of signed merging}
+\label{sec:theory-signed-merge}
+
+At a fixed coefficient budget, can signed merging
+(Section~\ref{sec:method-signed-merge}) recover a block's tying pattern
+from perturbed weight profiles? We start with exact profiles.
 
 \begin{lemma}[Exact recovery by signed merging]
     \label{lem:theory-signed-merge}
@@ -230,9 +213,8 @@ identify the sharing pattern even in the absence of repeated code pairs
     split. Induction gives the result.
 \end{proof}
 
-We now allow each row to deviate from its signed cluster profile.
-Appendix~\ref{app:theory-signed-merge-stability} gives the proof and
-a counterexample showing that the bound is sharp.
+Appendix~\ref{app:theory-signed-merge-stability} proves the following
+perturbation bound and shows that it is sharp.
 
 \begin{theorem}[Stability of SignedMerge]
     \label{thm:theory-signed-merge-stability}
@@ -252,25 +234,240 @@ a counterexample showing that the bound is sharp.
     For every even $n_{\max}\ge 2$, the bound is sharp already for $r=3$.
 \end{theorem}
 
-aSRR fits separate coefficients in each neuron. We therefore compare
-its rotated basis with the SRR span within that neuron. The explicit
-perturbation threshold is given in Appendix~\ref{app:theory-asrr-local}.
+Greater separation between signed profiles permits larger perturbations.
+The tolerance decreases with the largest cluster size, an unavoidable
+dependence in the worst case. Here $\varepsilon$ measures deviations
+from unknown true profiles. For rotation, aSRR uses the observable
+reconstruction error $e_b$ of the recovered ties.
+
+\subsection{Optimality of the statistical subspace}
+\label{sec:theory-statistical-subspace}
+
+Which input directions preserve class distinctions lost through tying?
+Consider binary tasks with equally likely labels $Y\in\{-1,1\}$.
+For a fixed block $b$, suppose the centered inputs follow
+\[
+    \mathbf x_{J_b}=Y\boldsymbol\mu_\tau+\boldsymbol\epsilon,
+    \qquad
+    \boldsymbol\epsilon\mid\tau,Y\sim
+        \mathcal N(\mathbf 0,\boldsymbol\Sigma),
+\]
+where the class means vary across tasks and the within-class covariance
+$\boldsymbol\Sigma$ is shared and positive definite.
+
+We seek a shared basis $\mathbf V\in\mathbb R^{d_b\times r}$ of rank $r$.
+For a known task mean $\boldsymbol\mu_\tau$, consider the linear score
+$\boldsymbol\beta^{\mathsf T}\mathbf V^{\mathsf T}\mathbf x_{J_b}$.
+By the Cauchy--Schwarz inequality in the
+$\mathbf V^{\mathsf T}\boldsymbol\Sigma\mathbf V$ metric, the largest
+attainable squared signal-to-noise ratio is
+\[
+    \begin{aligned}
+        d_\tau^2(\mathbf V)
+        &=\max_{\boldsymbol\beta\ne\mathbf 0}
+            \frac{(\boldsymbol\beta^{\mathsf T}\mathbf V^{\mathsf T}\boldsymbol\mu_\tau)^2}
+                 {\boldsymbol\beta^{\mathsf T}\mathbf V^{\mathsf T}
+                  \boldsymbol\Sigma\mathbf V\boldsymbol\beta}\\
+        &=\boldsymbol\mu_\tau^{\mathsf T}\mathbf V
+            (\mathbf V^{\mathsf T}\boldsymbol\Sigma\mathbf V)^{-1}
+            \mathbf V^{\mathsf T}\boldsymbol\mu_\tau.
+    \end{aligned}
+\]
+The two Gaussian score distributions have opposite means and equal
+variances, so the optimal threshold is zero. For an optimal score,
+each mean lies $d_\tau(\mathbf V)$ standard deviations from this threshold.
+The resulting error is $\Phi(-d_\tau(\mathbf V))$, where $\Phi$ is the
+standard normal distribution function.
+
+In the two-input example of Section~\ref{sec:method-asrr}, $r=1$,
+$\boldsymbol\mu_\tau=(0,1)^{\mathsf T}$ and
+$\boldsymbol\Sigma=\operatorname{diag}(\sigma_+^2,\sigma_-^2)$ in the
+sum and difference coordinates. For $\mathbf v=(v_+,v_-)^{\mathsf T}$,
+we recover the unregularized Rayleigh quotient of Appendix~\ref{app:asrr-bayes},
+\[
+    d_\tau^2(\mathbf v)=
+    \frac{v_-^2}{\sigma_+^2 v_+^2+\sigma_-^2 v_-^2}.
+\]
+
+Changing the basis within the subspace preserves the set of linear
+scores. We may therefore choose a basis satisfying
+\[
+    \mathbf V^{\mathsf T}\boldsymbol\Sigma\mathbf V=\mathbf I_r.
+\]
+Averaging the squared signal-to-noise ratio over tasks then gives
+\[
+    \mathbb E_\tau[d_\tau^2(\mathbf V)]
+    =\mathbb E_\tau\big\|\mathbf V^{\mathsf T}\boldsymbol\mu_\tau\big\|_2^2
+    =\operatorname{tr}(\mathbf V^{\mathsf T}\mathbf Q_\star\mathbf V),
+    \qquad
+    \mathbf Q_\star=\mathbb E_\tau[\boldsymbol\mu_\tau\boldsymbol\mu_\tau^{\mathsf T}].
+\]
+Maximizing this average need not minimize the mean classification error
+across tasks.
+
+For multiclass tasks, let $\mathbf m_{\tau c}$ be the population mean
+of class $c$ centered across classes. Sampling $c$ uniformly within
+each task gives the generalization
+\[
+    \mathbf Q_\star=\mathbb E_{\tau,c}[\mathbf m_{\tau c}\mathbf m_{\tau c}^{\mathsf T}].
+\]
+This agrees with the binary case for means $\pm\boldsymbol\mu_\tau$.
+
+The expected outer product of a sample mean with itself includes its
+sampling covariance. Using independent train and valid samples removes
+this term. Given $\tau,c$, their centered class means are independent
+and unbiased for the respective population means $\mathbf m_{\tau c}^{(s)}$.
+Thus~\eqref{eq:asrr-moments} gives
+\[
+    \mathbb E[\widetilde{\mathbf Q}_b]
+    =\operatorname{sym}\mathbb E_{\tau,c}\!\left[
+        \mathbf m_{\tau c}^{(\mathrm{train})}
+        \bigl(\mathbf m_{\tau c}^{(\mathrm{valid})}\bigr)^{\mathsf T}
+    \right].
+\]
+For common centered means $\mathbf m_{\tau c}$, $\widetilde{\mathbf Q}_b$
+is unbiased for $\mathbf Q_\star$. With different distributions, as for
+clean and augmented images (Appendix~\ref{app:pooled-valid-images}),
+it measures class contrasts that persist across splits.
+
+Frobenius normalization preserves the maximizing subspace.
+The next lemma characterizes the optimum in Section~\ref{sec:method-asrr}
+(see Appendix~\ref{app:theory-statistical-subspace} for the proof).
+
+\begin{lemma}[Optimal statistical subspace]
+    \label{lem:theory-statistical-subspace}
+    Let $\mathbf Q_b$ and $\boldsymbol\Sigma_b$ be symmetric, with
+    $\boldsymbol\Sigma_b$ positive definite. Let ${\nu_1\geq\cdots\geq\nu_{d_b}}$ be the generalized
+    eigenvalues of $(\mathbf Q_b,\boldsymbol\Sigma_b)$, counted with multiplicity.
+    For $1\leq r\leq d_b$,
+    \[
+        \max_{\substack{\mathbf V\in\mathbb R^{d_b\times r}\\
+            \mathbf V^{\mathsf T}\boldsymbol\Sigma_b\mathbf V=\mathbf I_r}}
+        \operatorname{tr}(\mathbf V^{\mathsf T}\mathbf Q_b\mathbf V)
+        =\sum_{j=1}^r\nu_j.
+    \]
+    The maximum is attained by choosing the columns of $\mathbf V$ to
+    be $\boldsymbol\Sigma_b$-orthonormal generalized eigenvectors corresponding to
+    the $r$ largest eigenvalues.
+\end{lemma}
+
+Applied to the population matrices $\mathbf Q_\star$ and $\boldsymbol\Sigma$,
+Lemma~\ref{lem:theory-statistical-subspace} identifies a subspace that
+maximizes the mean squared signal-to-noise ratio. For Gaussian task
+means, this subspace also minimizes the Bayes error when the classifier
+must infer the task mean from a finite sample.
+
+\begin{samepage}
+\begin{theorem}[Bayes optimality of the statistical subspace]
+    \label{thm:theory-statistical-bayes}
+    In the binary classification model above, suppose that
+    \[
+        \boldsymbol\mu_\tau\sim\mathcal N(\mathbf 0,\mathbf Q_\star).
+    \]
+    Conditional on this task mean, draw $n+1$ independent examples.
+    Let the columns of $\mathbf U_\star$ be the $r$ leading generalized
+    eigenvectors of
+    \[
+        \mathbf Q_\star\mathbf u=\nu\boldsymbol\Sigma\mathbf u.
+    \]
+    For a basis $\mathbf V$ fixed before the task is drawn, let
+    $R_n(\mathbf V)$ be the minimum probability of misclassifying
+    the last example given only the projections
+    $\mathbf V^{\mathsf T}\mathbf x_{i,J_b}$ of all $n+1$ inputs and
+    the first $n$ labels. The probability averages over the task and
+    all examples. Then, for every $n\geq 1$,
+    \[
+        R_n(\mathbf U_\star)
+        =\min_{\substack{\mathbf V\in\mathbb R^{d_b\times r}\\
+            \operatorname{rank}(\mathbf V)=r}} R_n(\mathbf V).
+    \]
+\end{theorem}
+\end{samepage}
+
+The same subspace is optimal for every sample size. In coordinates with
+identity within-class covariance and diagonal signal covariance,
+the $i$th largest signal variance in any competing subspace is at most
+$\nu_i$. By scaling down the coordinates in the statistical subspace
+and adding independent Gaussian noise to each example, we can simulate
+the joint distribution of all $n+1$ projections onto the competing
+subspace without using labels (Appendix~\ref{app:theory-statistical-bayes}).
+
+\subsection{Rotation and local convergence of aSRR}
+\label{sec:theory-asrr-rotation}
+
+Theorem~\ref{thm:theory-statistical-bayes} assumes a Gaussian task model,
+known population moments and Bayes-optimal adaptation. In practice,
+we estimate moments from finitely many train tasks, and the ridge
+in~\eqref{eq:asrr-moments} can change the optimal subspace even at the
+population level. Since class means may miss distinctions captured
+by fitted weights, aSRR limits the rotation toward the estimated
+statistical subspace using the reconstruction error.
+
+Let $\mathbf P_b(t)$ denote the orthogonal projector onto the subspace
+spanned by the rotated directions from Section~\ref{sec:method-asrr},
+\[
+    \mathbf P_b(t)=\sum_{j=1}^r\mathbf z_j(t)\mathbf z_j(t)^{\mathsf T}.
+\]
+In particular,
+\[
+    \mathbf P_b(0)=\mathbf G_b\mathbf G_b^{\mathsf T},
+    \qquad
+    \mathbf P_b(1)=\mathbf U_b\mathbf U_b^{\mathsf T}.
+\]
+The following lemma quantifies the effect of the rotation on the
+reconstructed weights and the distance to the statistical subspace.
+
+\begin{lemma}[Properties of the aSRR rotation]
+    \label{lem:theory-asrr-rotation}
+    Let $d$ denote the geodesic distance between subspaces, given by
+    the Euclidean norm of their principal angles
+    (\citet{bendokat2024grassmann}). Set $D_b=d(\mathbf G_b,\mathbf U_b)$.
+    For every $\lambda\geq 0$, the rotation in~\eqref{eq:asrr-rotation}
+    satisfies the following properties.
+
+    \noindent\textup{(i) Reconstruction stability.}
+    \[
+        \big\|(\mathbf P_b(t_b)-\mathbf P_b(0))\mathbf Z_b\big\|_F
+        \leq\frac{\pi\lambda}{2}
+        \big\|(\mathbf I-\mathbf P_b(0))\mathbf Z_b\big\|_F.
+    \]
+    \noindent\textup{(ii) Geometric optimality.}
+    \[
+        \begin{aligned}
+            d(\mathbf B_b(\lambda),\mathbf U_b)
+            &=\min_{\substack{\mathbf V^{\mathsf T}\mathbf V=\mathbf I_r\\
+                d(\mathbf V,\mathbf G_b)\leq\lambda e_bD_b}}
+                d(\mathbf V,\mathbf U_b)\\
+            &=\max(0,1-\lambda e_b)D_b.
+        \end{aligned}
+    \]
+\end{lemma}
+
+Since aSRR fits separate coefficients in each neuron, we compare its
+rotated subspace with the signed span that SRR identifies within that
+neuron. Appendix~\ref{app:theory-asrr-local} proves
+Lemma~\ref{lem:theory-asrr-rotation} and Proposition~\ref{prop:theory-asrr-ties}.
 
 \begin{proposition}[Local convergence of aSRR to the within-neuron SRR span]
     \label{prop:theory-asrr-ties}
     Fix a block $b$ on its known nonzero support. Suppose its exact
-    profiles $\mathbf Z_\star$ satisfy Lemma~\ref{lem:theory-signed-merge}
-    for the same partition into $r$ input clusters and the same relative
-    signs that SRR identifies in every neuron of $b$. Let $P_\star$ project
-    orthogonally onto their signed span.
-    For $\mathbf Z_b=\mathbf Z_\star+\mathbf E$ with $\|\mathbf E\|_F$
-    sufficiently small, $\operatorname{SignedMerge}_r(\mathbf A_b)$
-    recovers this partition and the relative signs. For every orthonormal
-    statistical basis $\mathbf U_b$ of rank $r$ and every scale $\lambda\ge0$, the
-    orthogonal projector $P_{\mathbf B_b(\lambda)}$ onto the rotated span
-    satisfies
+    profiles $\mathbf Z_\star$ satisfy the assumptions of
+    Lemma~\ref{lem:theory-signed-merge} for the same $r$ input clusters
+    and relative signs that SRR identifies in every neuron of $b$.
+    Let $\mathbf P_\star$ project orthogonally onto their signed span.
+    With $\delta$ and $n_{\max}$ as in
+    Theorem~\ref{thm:theory-signed-merge-stability}, suppose
+    \[
+        \mathbf Z_b=\mathbf Z_\star+\mathbf E,
+        \qquad
+        \|\mathbf E\|_F<\frac{\delta}{2+\sqrt{2n_{\max}}}.
+    \]
+    Then $\operatorname{SignedMerge}_r(\mathbf A_b)$ recovers the
+    partition and relative signs. For every orthonormal statistical
+    basis $\mathbf U_b$ of rank $r$ and every $\lambda\ge0$, the
+    projector onto the rotated subspace satisfies
     \begin{equation}
-        \lVert P_{\mathbf B_b(\lambda)}-P_\star\rVert_2
+        \lVert \mathbf P_b(t_b)-\mathbf P_\star\rVert_2
         \le \frac{\pi}{2}\lambda e_b
         \le \frac{\pi}{2}\lambda\frac{\lVert\mathbf E\rVert_F}
                      {\lVert\mathbf Z_\star\rVert_F-\lVert\mathbf E\rVert_F}.
@@ -278,3 +475,18 @@ perturbation threshold is given in Appendix~\ref{app:theory-asrr-local}.
     \end{equation}
     At zero error the rotation returns the within-neuron SRR span.
 \end{proposition}
+
+For a fixed block and rank, convergence is uniform over any fixed
+nonempty finite set of scales $\Lambda\subset[0,\infty)$. Write
+$\lambda_{\max}=\max\Lambda$ and let $t_b(\lambda)$ denote the rotation
+fraction in~\eqref{eq:asrr-rotation}. By~\eqref{eq:asrr-local-convergence},
+\[
+    \sup_{\lambda\in\Lambda}
+    \big\|\mathbf P_b(t_b(\lambda))-\mathbf P_\star\big\|_2
+    \leq \frac{\pi\lambda_{\max}}{2}
+        \frac{\|\mathbf E\|_F}{\|\mathbf Z_\star\|_F-\|\mathbf E\|_F}
+    \longrightarrow 0
+    \qquad\text{as }\|\mathbf E\|_F\to0.
+\]
+Thus the rotated subspace converges to the same signed span even when
+the scale is selected on valid tasks as in Section~\ref{sec:method-selection}.

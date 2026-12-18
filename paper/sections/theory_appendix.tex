@@ -407,60 +407,297 @@ every code and every other neuron contains at least two distinct codes.
     unique minimizer. The algorithm then stops with three clusters.
 \end{example}
 
-\subsection{Local convergence of the rotated basis}
+\subsection{Optimal statistical subspace}
+\label{app:theory-statistical-subspace}
+
+\begin{proof}[Proof of Lemma~\ref{lem:theory-statistical-subspace}]
+    The constraint requires $\boldsymbol\Sigma_b^{1/2}\mathbf V$ to have orthonormal
+    columns. Since $\boldsymbol\Sigma_b$ is positive definite and $r\leq d_b$, the
+    feasible set is nonempty and compact, so a maximizer exists.
+    For a symmetric multiplier $\mathbf L\in\mathbb R^{r\times r}$, the
+    Lagrangian is
+    \[
+        \mathcal L(\mathbf V,\mathbf L)
+        =\operatorname{tr}(\mathbf V^{\mathsf T}\mathbf Q_b\mathbf V)
+        -\operatorname{tr}\!\left[
+            \mathbf L(\mathbf V^{\mathsf T}\boldsymbol\Sigma_b\mathbf V-\mathbf I_r)
+        \right].
+    \]
+    At any feasible $\mathbf V$, the derivative of
+    $\mathbf V^{\mathsf T}\boldsymbol\Sigma_b\mathbf V$ in the direction
+    $\mathbf V\mathbf S/2$ equals $\mathbf S$ for every symmetric
+    $\mathbf S\in\mathbb R^{r\times r}$. Thus the constraints are regular,
+    and stationarity at a maximizer gives
+    \[
+        \mathbf Q_b\mathbf V=\boldsymbol\Sigma_b\mathbf V\mathbf L,
+        \qquad
+        \mathbf V^{\mathsf T}\mathbf Q_b\mathbf V=\mathbf L.
+    \]
+    An orthogonal change of basis diagonalizes $\mathbf L$ while
+    preserving the constraint and the objective. The resulting columns
+    are generalized eigenvectors, so the objective is the sum of $r$
+    generalized eigenvalues and cannot exceed $\sum_{j=1}^r\nu_j$.
+
+    To attain this bound, take orthonormal eigenvectors of
+    $\boldsymbol\Sigma_b^{-1/2}\mathbf Q_b\boldsymbol\Sigma_b^{-1/2}$ corresponding to its
+    $r$ largest eigenvalues. Multiplying each by $\boldsymbol\Sigma_b^{-1/2}$
+    gives the required $\boldsymbol\Sigma_b$-orthonormal generalized eigenvectors.
+    If ${r<d_b}$ and ${\nu_r=\nu_{r+1}}$, the optimal subspace is
+    not unique.
+\end{proof}
+
+\subsubsection{Bayes error in the two-input example}
+\label{app:asrr-bayes}
+
+Consider the two equally likely classes in Section~\ref{sec:method-asrr}.
+For a nonzero direction $\mathbf v=(v_+,v_-)^{\mathsf T}$ in the sum and
+difference coordinates, let
+\[
+    S_{\mathbf v}=v_+X_+ + v_-X_-.
+\]
+We may take $v_-\geq 0$ because reversing the sign of the projection
+preserves all the information it contains. Given $Y=y$, the two coordinates
+are independent Gaussians with means $0$ and $y$. Hence
+\[
+    S_{\mathbf v}\mid Y=y\sim\mathcal N(yv_-,s_{\mathbf v}^2),
+    \qquad
+    s_{\mathbf v}^2=v_+^2\sigma_+^2+v_-^2\sigma_-^2.
+\]
+
+\paragraph*{Bayes decision rule.}
+If $v_-=0$, the projected distributions coincide and the Bayes error
+is $1/2$. Suppose $v_->0$. With equal class probabilities and a common
+variance, the Gaussian likelihood is higher for the class whose mean
+is closer to the observation. The Bayes rule therefore assigns a value
+$s$ to class A when
+\[
+    (s-v_-)^2\leq(s+v_-)^2
+    \quad\Longleftrightarrow\quad
+    4sv_-\geq 0
+    \quad\Longleftrightarrow\quad s\geq 0.
+\]
+By symmetry, the two classes have the same error probability.
+Writing $\Phi$ for the standard normal distribution function, we obtain
+\[
+    P_{\mathrm{err}}(\mathbf v)
+    =\Pr(S_{\mathbf v}<0\mid Y=1)
+    =\Phi\!\left(\frac{0-v_-}{s_{\mathbf v}}\right).
+\]
+
+\paragraph*{Relation to the Rayleigh quotient.}
+Let $\rho_b^{(0)}$ denote the quotient in Section~\ref{sec:method-asrr}
+with $\varepsilon_b=0$. Then
+\[
+    \rho_b^{(0)}(\mathbf v)=\frac{v_-^2}{s_{\mathbf v}^2},
+    \qquad
+    P_{\mathrm{err}}(\mathbf v)
+    =\Phi\!\left(-\sqrt{\rho_b^{(0)}(\mathbf v)}\right).
+\]
+This identity also holds for $v_-=0$ since $\Phi(0)=1/2$.
+The error decreases strictly as the quotient increases. Thus the
+difference direction minimizes the Bayes error. As shown in
+Section~\ref{sec:method-asrr}, regularization preserves this maximizing
+direction in the two-input model.
+
+\paragraph*{Effect of the rotation.}
+Let $\phi\in[0,\pi/2]$ denote the angle of rotation from the signed
+direction toward the statistical direction. In the sum and difference
+coordinates, the rotated direction is
+\[
+    \mathbf v_\phi=(\cos\phi,\sin\phi)^{\mathsf T}.
+\]
+For $\phi>0$, dividing the numerator and denominator of the unregularized
+Rayleigh quotient by $\sin^2\phi$ gives
+\[
+    \begin{aligned}
+        \rho_b^{(0)}(\mathbf v_\phi)
+        &=\frac{\sin^2\phi}
+               {\sigma_+^2\cos^2\phi+\sigma_-^2\sin^2\phi}\\[4pt]
+        &=\frac{1}{\sigma_-^2+\sigma_+^2\cot^2\phi}.
+    \end{aligned}
+\]
+Since $\cot^2\phi$ is strictly decreasing on $(0,\pi/2]$ and
+$\sigma_+^2>0$, the quotient is strictly increasing on this interval.
+At $\phi=0$, the quotient is zero, whereas it is positive for every
+$\phi>0$.
+
+Consequently, the Bayes error
+\[
+    P_{\mathrm{err}}(\mathbf v_\phi)
+    =\Phi\!\left(-\sqrt{\rho_b^{(0)}(\mathbf v_\phi)}\right)
+\]
+is strictly decreasing on $[0,\pi/2]$. In particular, every nonzero
+rotation toward the statistical direction improves classification
+in this model.
+
+For the parameters in Figure~\ref{fig:asrr-gaussian}, $\phi=30^\circ$,
+$\sigma_+=0.24$ and $\sigma_-=0.16$. Since $\cot^2 30^\circ=3$, we obtain
+\[
+    P_{\mathrm{err}}(\mathbf v_{30^\circ})
+    =\Phi\!\left(-\frac{1}{\sqrt{0.16^2+3(0.24)^2}}\right)
+    \approx 1.24\%.
+\]
+
+\subsubsection{Bayes optimality of the statistical subspace}
+\label{app:theory-statistical-bayes}
+
+\begin{proof}[Proof of Theorem~\ref{thm:theory-statistical-bayes}]
+    We use the projections onto $\mathbf U_\star$ to simulate the
+    projections onto any other fixed subspace of the same dimension.
+
+    Fix a rank-$r$ basis $\mathbf V$. Changing the basis within its
+    span preserves the Bayes risk because the original projections
+    can be recovered from the new ones. We first choose a
+    $\boldsymbol\Sigma$-orthonormal basis and then rotate it to
+    diagonalize the covariance of the projected task mean. This gives
+    \[
+        \mathbf V^{\mathsf T}\boldsymbol\Sigma\mathbf V=\mathbf I_r,
+        \qquad
+        \mathbf V^{\mathsf T}\mathbf Q_\star\mathbf V
+        =\operatorname{diag}(\gamma_1,\ldots,\gamma_r),
+        \qquad \gamma_1\geq\cdots\geq\gamma_r\geq 0.
+    \]
+    For $\mathbf U_\star$ we use $\boldsymbol\Sigma$-orthonormal
+    generalized eigenvectors, so the diagonal entries are the $r$
+    largest generalized eigenvalues $\nu_1\geq\cdots\geq\nu_r$ of
+    $(\mathbf Q_\star,\boldsymbol\Sigma)$.
+
+    For each $i\leq r$, the span of the first $i$ columns of $\mathbf V$
+    contains a nonzero vector $\mathbf v$ that is
+    $\boldsymbol\Sigma$-orthogonal to the first $i-1$ columns of
+    $\mathbf U_\star$. By the diagonal form above, the Rayleigh quotient
+    of $\mathbf v$ is at least $\gamma_i$. Expanding $\mathbf v$ in a
+    $\boldsymbol\Sigma$-orthonormal generalized eigenbasis extending
+    $\mathbf U_\star$ shows that only eigenvalues at most $\nu_i$
+    contribute to this quotient. Hence
+    \[
+        0\leq\gamma_i
+        \leq\frac{\mathbf v^{\mathsf T}\mathbf Q_\star\mathbf v}
+                 {\mathbf v^{\mathsf T}\boldsymbol\Sigma\mathbf v}
+        \leq\nu_i.
+    \]
+
+    In the statistical subspace, coordinate $i$ of example $j$ has the form
+    \[
+        z^\star_{ji}=Y_j\eta_i+\epsilon_{ji},
+        \qquad \eta_i\sim\mathcal N(0,\nu_i),
+        \qquad \epsilon_{ji}\sim\mathcal N(0,1).
+    \]
+    The coordinates $\eta_i$ are independent and shared by all $n+1$
+    examples of the task. The noises $\epsilon_{ji}$ are independent
+    across examples and coordinates and independent of the task mean
+    and labels. Under $\mathbf V$, the same representation holds with
+    $\gamma_i$ in place of $\nu_i$.
+
+    For every example, including the one to be classified, set
+    \[
+        \widetilde z_{ji}=a_i z^\star_{ji}+\sqrt{1-a_i^2}\,\xi_{ji},
+        \qquad
+        a_i=\begin{cases}
+            \sqrt{\gamma_i/\nu_i}, & \nu_i>0,\\
+            0, & \nu_i=0,
+        \end{cases}
+    \]
+    where each $\xi_{ji}\sim\mathcal N(0,1)$ is independent of the data
+    and all other added noises. The shared mean $a_i\eta_i$ has variance
+    $\gamma_i$, and the noise in each observation retains unit variance.
+    Thus, conditional on the labels, the simulated projections
+    have the same joint distribution as the projections onto $\mathbf V$.
+    The transformation uses no labels.
+
+    Applying a Bayes rule for $\mathbf V$ to these projections and the
+    first $n$ labels gives error $R_n(\mathbf V)$. For each fixed
+    realization of the added noise, this is a prediction rule based on
+    $\mathbf U_\star$, with error at least $R_n(\mathbf U_\star)$.
+    Averaging over the added noise proves
+    $R_n(\mathbf U_\star)\leq R_n(\mathbf V)$.
+\end{proof}
+
+\subsection{Properties of the aSRR rotation and local convergence}
 \label{app:theory-asrr-local}
 
+\begin{proof}[Proof of Lemma~\ref{lem:theory-asrr-rotation}]
+    \textup{(i)} For $\theta_j>0$, consider the plane spanned by
+    $\mathbf x_j$ and $\mathbf q_j$ in Section~\ref{sec:method-asrr}.
+    On this plane, $\mathbf P_b(t)-\mathbf P_b(0)$ is the difference of
+    two rank-one projectors whose directions form an angle $t\theta_j$.
+    Its trace is zero and its determinant is $-\sin^2(t\theta_j)$, so
+    its eigenvalues are $\pm\sin(t\theta_j)$. Directions with
+    $\theta_j=0$ remain fixed. Since distinct principal planes are
+    orthogonal and $\theta_j\leq\pi/2$, for every $t\in[0,1]$ we have
+    \begin{equation}
+        \lVert\mathbf P_b(t)-\mathbf P_b(0)\rVert_2
+        =\max_j\sin(t\theta_j)\leq\frac{\pi t}{2}.
+        \label{eq:asrr-projector-bound}
+    \end{equation}
+    Applying this bound to $\mathbf Z_b$ and using $t_b\leq\lambda e_b$
+    gives
+    \[
+        \big\|(\mathbf P_b(t_b)-\mathbf P_b(0))\mathbf Z_b\big\|_F
+        \leq\frac{\pi t_b}{2}\lVert\mathbf Z_b\rVert_F
+        \leq\frac{\pi\lambda}{2}
+        \big\|(\mathbf I-\mathbf P_b(0))\mathbf Z_b\big\|_F,
+    \]
+    where the last step uses the definition of $e_b$.
+
+    \textup{(ii)} For any feasible $\mathbf V$, the triangle inequality
+    and the displacement constraint give
+    \[
+        \begin{aligned}
+            d(\mathbf V,\mathbf U_b)
+            &\geq d(\mathbf G_b,\mathbf U_b)-d(\mathbf V,\mathbf G_b)\\
+            &\geq D_b-\lambda e_b D_b\\
+            &=(1-\lambda e_b)D_b.
+        \end{aligned}
+    \]
+    Since distances are nonnegative, the remaining distance is at least
+    $\max(0,1-\lambda e_b)D_b$.
+
+    To see that the rotation attains this bound, note that
+    $\mathbf z_j(t_b)$ makes angles $t_b\theta_j$ and $(1-t_b)\theta_j$
+    with $\mathbf x_j$ and $\mathbf y_j$, respectively. These are the
+    principal angles to the two subspaces because distinct pairs are
+    mutually orthogonal and right multiplication by $\mathbf L^{\mathsf T}$
+    preserves the rotated span. Taking Euclidean norms gives
+    \[
+        \begin{aligned}
+            d(\mathbf B_b(\lambda),\mathbf G_b)
+            &=t_bD_b\leq\lambda e_bD_b,\\
+            d(\mathbf B_b(\lambda),\mathbf U_b)
+            &=(1-t_b)D_b=\max(0,1-\lambda e_b)D_b.
+        \end{aligned}
+    \]
+    The first relation proves feasibility and the second proves optimality.
+\end{proof}
+
 \begin{proof}[Proof of Proposition~\ref{prop:theory-asrr-ties}]
-    Write $\mathbf A_\star$ for the Frobenius-normalized Gram matrix
-    of $\mathbf Z_\star$. A correct merge joins two parts of one
-    true cluster with the true relative sign. At any partition reached
-    by correct merges, the Ward cost in Lemma~\ref{lem:theory-signed-merge}
-    gives zero gain to correct merges and negative gain to incorrect ones
-    under $\mathbf A_\star$. Let $\Delta$ be the
-    minimum gap between the best correct and best incorrect gains over
-    signed partitions reachable by correct merges with more than $r$
-    clusters. There are finitely many such partitions, so $\Delta>0$.
-    Set $\Delta=+\infty$ if no merge is needed.
-
-    For a candidate merge of $E,E'$ with sign $s$, the unit direction
-    discarded from their span is
+    Each row of the perturbation satisfies
     \[
-        \mathbf v_s=
-        \frac{\sqrt{|E'|}\,\mathbf u_E-s\sqrt{|E|}\,\mathbf u_{E'}}
-             {\sqrt{|E|+|E'|}} .
+        \max_i\|\mathbf E_{i,:}\|_2
+        \leq\|\mathbf E\|_F
+        <\frac{\delta}{2+\sqrt{2n_{\max}}}.
     \]
-    The gain in~\eqref{eq:asrr-merge} for score $M$ is
-    $-\mathbf v_s^{\mathsf T}M\mathbf v_s$, so perturbing the score
-    changes each gain by at most $\|\mathbf A_b-\mathbf A_\star\|_2$.
-    Thus every maximizing merge is correct, starting from singletons,
-    whenever
+    Theorem~\ref{thm:theory-signed-merge-stability} therefore gives
+    exact recovery of the partition and relative signs, so
+    $\mathbf P_b(0)=\mathbf P_\star$. Since $\mathbf P_\star$ fixes
+    every column of $\mathbf Z_\star$,
     \[
-        2\|\mathbf A_b-\mathbf A_\star\|_2<\Delta.
+        (\mathbf I-\mathbf P_\star)\mathbf Z_b
+        =(\mathbf I-\mathbf P_\star)\mathbf E.
     \]
-    The normalized Gram matrix is continuous at the nonzero
-    $\mathbf Z_\star$, so this holds for all sufficiently small
-    $\|\mathbf E\|_F$.
-
-    The recovered signed projector is $P_\star$. It fixes every
-    column of $\mathbf Z_\star$, so
-    $(\mathbf I-P_\star)\mathbf Z_b=(\mathbf I-P_\star)\mathbf E$.
-    For $\|\mathbf E\|_F<\|\mathbf Z_\star\|_F$, the reverse triangle
-    inequality gives
+    The separation $\delta$ includes comparisons of each profile with
+    its negative, so $\delta\leq 2\|\mathbf v_j\|_2\leq 2\|\mathbf Z_\star\|_F$
+    for every $j$. Thus $\|\mathbf E\|_F<\|\mathbf Z_\star\|_F$.
+    The reverse triangle inequality gives
     \[
-        e_b=\frac{\|(\mathbf I-P_\star)\mathbf E\|_F}
+        e_b=\frac{\|(\mathbf I-\mathbf P_\star)\mathbf E\|_F}
                   {\|\mathbf Z_\star+\mathbf E\|_F}
            \le\frac{\|\mathbf E\|_F}
                     {\|\mathbf Z_\star\|_F-\|\mathbf E\|_F}.
     \]
 
-    By~\eqref{eq:asrr-rotation}, $\phi_j(\lambda)\le\lambda e_b\theta_j$.
-    On each principal plane the projector difference has norm
-    $\sin\phi_j(\lambda)$. The planes are mutually orthogonal and
-    $\theta_j\le\pi/2$, giving
-    \[
-        \|P_{\mathbf B_b(\lambda)}-P_\star\|_2
-        =\max_j\sin\phi_j(\lambda)\le\frac{\pi}{2}\lambda e_b.
-    \]
+    Combining this estimate with~\eqref{eq:asrr-projector-bound} at
+    $t=t_b\leq\lambda e_b$ gives~\eqref{eq:asrr-local-convergence}.
     At $e_b=0$ all rotation angles vanish.
 \end{proof}
 
@@ -1348,7 +1585,7 @@ error relative to the admissible assignment vectors by
     \varepsilon_{\mathrm{bank}}
     :=\min_{\mathbf a\in\mathcal B}
         R_{\mathrm{adapt}}(\mathbf a)
-        -\inf_{\mathbf a\in\mathcal A_K}
+        -\inf_{\mathbf a\in\mathcal A_{N_C}}
         R_{\mathrm{adapt}}(\mathbf a).
 \end{equation*}
 Subtracting the infimum from
@@ -1356,7 +1593,7 @@ Subtracting the infimum from
 \begin{equation*}
     R_{\mathrm{adapt}}
         (\widehat{\mathbf a}_{\mathrm{valid}})
-        -\inf_{\mathbf a\in\mathcal A_K}
+        -\inf_{\mathbf a\in\mathcal A_{N_C}}
             R_{\mathrm{adapt}}(\mathbf a)
     \le \varepsilon_{\mathrm{bank}}
         +2L\sqrt{\frac{\log(2|\mathcal B|/\delta)}

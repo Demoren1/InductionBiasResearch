@@ -9,11 +9,12 @@ We introduce Sign--Ratio Recovery (SRR) to infer which weights share a
 coefficient using the weights of networks that solve related tasks. We
 characterize when the observed weights uniquely determine this sharing
 pattern and give sufficient conditions for SRR to recover it exactly.
-To handle deviations from exact sharing, Approximate Sign--Ratio Recovery
-(aSRR) uses trained models and labeled examples from related tasks to
-learn a shared basis that specifies how weights can vary together.
-Under suitable conditions, the span of this basis converges to the exact
-sharing space within each neuron as these deviations vanish.
+When weights vary together only approximately, forcing them to share a
+coefficient can make classes harder to distinguish. Approximate
+Sign--Ratio Recovery (aSRR) uses labeled examples from the same tasks to
+relax these constraints without increasing the number of coefficients.
+Under suitable conditions, the resulting constraints approach those of
+exact sharing within each neuron as the deviations vanish.
 Across classification benchmarks and training-set sizes, aSRR achieves
 higher mean test accuracy than dense fitting in multiple settings and
 ranks first in several comparisons with weight-sharing and

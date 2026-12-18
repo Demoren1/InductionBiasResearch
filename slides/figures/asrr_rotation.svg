@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="1200" height="347" viewBox="0 0 1200 347"
+     font-family="Liberation Sans" font-size="30" text-anchor="middle" fill="#192F45">
+  <title>Class projections and Bayes error as the signed direction rotates</title>
+  <desc>The class means coincide on the sum axis. Rotating by phi gives distinct
+    projections on the aSRR direction. The full angle theta takes the sum axis
+    to the difference axis, where Bayes error is lowest in this example.</desc>
+  <defs>
+    <path id="tip" d="M0,0 -21,-9.6 -21,9.6 Z"/>
+    <circle id="a" r="11.5" fill="#C95314" stroke="white" stroke-width="3.3"/>
+    <path id="b" d="M0,-14 14,0 0,14 -14,0 Z" fill="#2168AD"
+          stroke="white" stroke-width="3.3" stroke-linejoin="round"/>
+  </defs>
+
+  <!-- Each panel occupies 600 px. In sum/difference coordinates the class
+       means are (0, ±2), with covariance 2I. The outer contours show 0.8
+       standard deviations. One unit is 43.5 px, as in the projections. -->
+  <g inkscape:groupmode="layer" inkscape:label="Rotation by phi" id="directions"
+     transform="translate(59,0)">
+    <path d="M180,184 H329 A149,149 0 0 0 309.038,109.5 Z" fill="#E7F0F7"/>
+    <path d="M180,35 A149,149 0 0 1 329,184" fill="none"
+          stroke="#A7B8CC" stroke-width="3.5" stroke-dasharray="7 7"/>
+    <path d="M-32,184 H496" stroke="#008577" stroke-width="5.6" stroke-linecap="round"/>
+    <use xlink:href="#tip" x="516" y="184" fill="#008577"/>
+    <text x="456" y="222" fill="#008577" font-weight="bold">Sum</text>
+    <path d="M180,184 V24" stroke="#8149A7" stroke-width="5.6"/>
+    <use xlink:href="#tip" transform="translate(180,5) rotate(-90)" fill="#8149A7"/>
+    <text x="202" y="28" text-anchor="start" fill="#8149A7" font-weight="bold">Difference</text>
+    <text x="294" y="64" font-size="33" fill="#53697F" font-style="italic">θ</text>
+    <path d="M265,184 A85,85 0 0 0 258.5,151.5" fill="none" stroke="#233F6B" stroke-width="4.3"/>
+    <path d="M253.61,141.5 252.9,158 266.9,151 Z" fill="#233F6B"/>
+    <text x="291" y="160" fill="#233F6B" font-size="34" font-style="italic" font-weight="bold">ϕ</text>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Classes A and B" id="clouds"
+     transform="translate(59,0)">
+    <circle cx="180" cy="97" r="49.215" fill="#FEF3EB" stroke="#F8CDAF" stroke-width="2.4"/>
+    <circle cx="180" cy="97" r="34.45" fill="#FCE1CC"/>
+    <circle cx="180" cy="97" r="21.93" fill="#F8CAA7"/>
+    <text x="110" y="107" text-anchor="end" fill="#C95314" font-weight="bold">Class A</text>
+    <circle cx="180" cy="271" r="49.215" fill="#EAF3FC" stroke="#B6D5EF" stroke-width="2.4"/>
+    <circle cx="180" cy="271" r="34.45" fill="#D2E6F9"/>
+    <circle cx="180" cy="271" r="21.93" fill="#B3D4F5"/>
+    <text x="250" y="281" text-anchor="start" fill="#2168AD" font-weight="bold">Class B</text>
+    <path d="M180,48 V146" stroke="#8149A7" stroke-width="3" opacity=".32"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Orthogonal projections onto aSRR" id="projection"
+     transform="translate(59,0)">
+    <!-- The rotated frame makes the projection lines perpendicular by construction.
+         The projected coordinates are ±43.5 px (±1) along the aSRR line. -->
+    <g transform="translate(180,184) rotate(-30)">
+      <path d="M-232,0 H302" stroke="#233F6B" stroke-width="6.4" stroke-linecap="round"/>
+      <use xlink:href="#tip" x="322" fill="#233F6B"/>
+      <path d="M43.5,-75.344 V0" stroke="#C95314" stroke-width="3.6" stroke-dasharray="8 6"/>
+      <path d="M-43.5,75.344 V0" stroke="#2168AD" stroke-width="3.6" stroke-dasharray="8 6"/>
+      <path d="M43.5,-19 H62.5 V0" stroke="#C95314" fill="none" stroke-width="2.4"/>
+      <path d="M-43.5,19 H-62.5 V0" stroke="#2168AD" fill="none" stroke-width="2.4"/>
+      <circle r="6.5" stroke="#233F6B" stroke-width="3" fill="white"/>
+    </g>
+    <text x="430" y="104" font-weight="bold" fill="#233F6B">aSRR</text>
+    <use xlink:href="#a" x="180" y="97"/>
+    <use xlink:href="#b" x="180" y="271"/>
+    <use xlink:href="#a" x="217.672" y="162.25"/>
+    <use xlink:href="#b" x="142.328" y="205.75"/>
+  </g>
+
+  <!-- The rotated feature has means ±2 sin(phi) and variance 2.
+       P(error) = 0.5 erfc(sin(phi)). Both paths use cubic Hermite
+       interpolation with the analytic derivatives every 5 degrees.
+       x = 636 + 5.8 * angle in degrees, y = 301 - 470 * P(error). -->
+  <g inkscape:groupmode="layer" inkscape:label="Bayes error axes" id="axes">
+    <path d="M600,4 V343" stroke="#D7E0E7" stroke-width="2.4"/>
+    <text x="900" y="30" font-size="35" font-weight="bold">Bayes error vs. rotation angle</text>
+    <rect x="636" y="66" width="174" height="235" fill="#E7F0F7"/>
+    <path d="M636,66 V301 H1158" stroke="#8193A3" stroke-width="2.8" fill="none"/>
+    <path d="M810,112 V301" stroke="#233F6B" stroke-width="3" stroke-dasharray="8 6"/>
+    <path d="M1158,217 V301" stroke="#8149A7" stroke-width="3" stroke-dasharray="8 6"/>
+    <g fill="#53697F">
+      <text x="636" y="338">0</text>
+      <text x="810" y="338" font-size="34" font-style="italic" font-weight="bold" fill="#233F6B">ϕ</text>
+      <text x="1158" y="338" font-size="33" font-style="italic" font-weight="bold" fill="#8149A7">θ</text>
+    </g>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Bayes error" id="error"
+     stroke-width="6" fill="none" stroke-linejoin="round">
+    <path d="M636,66
+             C645.67,73.71 655.33,81.42 665,89.06
+             C674.67,96.68 684.33,104.22 694,111.59
+             C703.67,118.96 713.33,126.16 723,133.13
+             C732.67,140.09 742.33,146.83 752,153.28
+             C761.67,159.72 771.33,165.89 781,171.73
+             C790.67,177.58 800.33,183.12 810,188.31" stroke="#233F6B"/>
+    <path d="M810,188.31
+             C819.67,193.52 829.33,198.39 839,202.94
+             C848.67,207.49 858.33,211.71 868,215.62
+             C877.67,219.52 887.33,223.13 897,226.44
+             C906.67,229.74 916.33,232.76 926,235.51
+             C935.67,238.27 945.33,240.77 955,243.03
+             C964.67,245.3 974.33,247.32 984,249.14
+             C993.67,250.96 1003.33,252.58 1013,254.02
+             C1022.67,255.44 1032.33,256.7 1042,257.79
+             C1051.67,258.88 1061.33,259.81 1071,260.6
+             C1080.67,261.38 1090.33,262.02 1100,262.53
+             C1109.67,263.03 1119.33,263.41 1129,263.66
+             C1138.67,263.91 1148.33,264.04 1158,264.04" stroke="#8149A7" stroke-dasharray="13 8"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="Example choice and optimum" id="markers">
+    <g stroke="white" stroke-width="3">
+      <circle cx="636" cy="66" r="9" fill="#008577"/>
+      <circle cx="810" cy="188.31" r="11" fill="#233F6B"/>
+      <circle cx="1158" cy="264.03" r="10" fill="#8149A7"/>
+    </g>
+    <text x="827" y="128" text-anchor="start" fill="#233F6B" font-size="33" font-weight="bold">aSRR</text>
+    <text x="1160" y="199" text-anchor="end" fill="#8149A7"
+          font-size="32" font-weight="bold">Bayes optimum</text>
+  </g>
+</svg>

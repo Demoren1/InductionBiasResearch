@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="1200" height="423" viewBox="0 0 1200 423"
+     font-family="Liberation Sans, sans-serif" font-size="32" text-anchor="middle" fill="#192F45">
+  <title>One trainable coefficient before and after a partial rotation</title>
+  <desc>Same Gaussian classes as on slides 5 and 6. On the sum axis both means
+    project to zero. On the partially rotated axis the projected means are
+    one and minus one, with the same variance of two. The two class densities
+    still overlap. Each projection defines one feature.</desc>
+  <defs>
+    <circle id="a" r="10.5" fill="#C95314" stroke="white" stroke-width="3"/>
+    <path id="b" d="M0,-13 13,0 0,13 -13,0 Z" fill="#2168AD"
+          stroke="white" stroke-width="3" stroke-linejoin="round"/>
+    <g id="both">
+      <path d="M-12,0 A12,12 0 0 1 12,0 Z" fill="#C95314"/>
+      <path d="M-12,0 A12,12 0 0 0 12,0 Z" fill="#2168AD"/>
+      <path d="M-12,0 H12" stroke="white" stroke-width="2.2"/>
+      <circle r="12" stroke="white" stroke-width="2.8" fill="none"/>
+    </g>
+    <path id="density"
+      d="M-229.1,0
+         C-220.62,-0.01 -212.13,-0.01 -203.65,-0.02
+         C-195.16,-0.04 -186.68,-0.07 -178.19,-0.16
+         C-169.71,-0.25 -161.22,-0.4 -152.74,-0.8
+         C-144.25,-1.2 -135.76,-1.85 -127.28,-3.16
+         C-118.79,-4.48 -110.31,-6.5 -101.82,-9.74
+         C-93.34,-12.99 -84.85,-17.53 -76.37,-23.37
+         C-67.88,-29.22 -59.4,-36.39 -50.91,-43.67
+         C-42.43,-50.95 -33.94,-58.24 -25.46,-63.54
+         C-16.97,-68.83 -8.49,-72 0,-72
+         C8.49,-72 16.97,-68.83 25.46,-63.54
+         C33.94,-58.24 42.43,-50.95 50.91,-43.67
+         C59.4,-36.39 67.88,-29.22 76.37,-23.37
+         C84.85,-17.53 93.34,-12.99 101.82,-9.74
+         C110.31,-6.5 118.79,-4.48 127.28,-3.16
+         C135.76,-1.85 144.25,-1.2 152.74,-0.8
+         C161.22,-0.4 169.71,-0.25 178.19,-0.16
+         C186.68,-0.07 195.16,-0.04 203.65,-0.02
+         C212.13,-0.01 220.62,-0.01 229.1,0"/>
+    <g id="clouds">
+      <g transform="translate(275 97)">
+        <circle r="38" fill="#FEF3EB" stroke="#F8CDAF" stroke-width="2.3"/>
+        <circle r="26.6" fill="#FCE1CC"/>
+        <circle r="17" fill="#F8CAA7"/>
+        <text x="-61" y="11" text-anchor="end" fill="#C95314" font-weight="bold">Class A</text>
+      </g>
+      <g transform="translate(275 229)">
+        <circle r="38" fill="#EAF3FC" stroke="#B6D5EF" stroke-width="2.3"/>
+        <circle r="26.6" fill="#D2E6F9"/>
+        <circle r="17" fill="#B3D4F5"/>
+        <text x="61" y="11" text-anchor="start" fill="#2168AD" font-weight="bold">Class B</text>
+      </g>
+    </g>
+    <g id="means">
+      <use xlink:href="#a" x="275" y="97"/>
+      <use xlink:href="#b" x="275" y="229"/>
+    </g>
+    <g id="density-axis">
+      <path d="M36 363H514" stroke="#8297AB" stroke-width="2.8"/>
+      <text x="110" y="315" font-weight="bold" fill="#2168AD">B</text>
+      <text x="440" y="315" font-weight="bold" fill="#C95314">A</text>
+    </g>
+    <clipPath id="window"><rect x="36" y="277" width="478" height="86"/></clipPath>
+  </defs>
+  <!-- Sum/difference coordinates are plotted at 33 px per unit in both
+       geometries and 43.2 px per unit in both density plots. -->
+  <g inkscape:groupmode="layer" inkscape:label="Signed projection" id="signed">
+    <text x="275" y="34" fill="#006D78" font-size="37" font-weight="bold">Signed basis</text>
+    <use xlink:href="#clouds"/>
+    <path d="M42 163H496" stroke="#008577" stroke-width="6" stroke-linecap="round"/>
+    <path d="M518 163 492 151 492 175Z" fill="#008577"/>
+    <text x="460" y="140" font-weight="bold" fill="#008577">Sum</text>
+    <path d="M275 97V163" stroke="#C95314" stroke-width="3.4" stroke-dasharray="7 5"/>
+    <path d="M275 229V163" stroke="#2168AD" stroke-width="3.4" stroke-dasharray="7 5"/>
+    <use xlink:href="#means"/>
+    <use xlink:href="#both" x="275" y="163"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Partial rotation" id="rotated" transform="translate(650 0)">
+    <text x="275" y="34" fill="#233F6B" font-size="37" font-weight="bold">aSRR</text>
+    <use xlink:href="#clouds"/>
+    <path d="M275 163H402A127 127 0 0 0 384.985 99.5Z" fill="#E7F0F7"/>
+    <path d="M42 163H511" stroke="#008577" stroke-width="3.4" stroke-dasharray="9 7" opacity=".68"/>
+    <text x="460" y="200" fill="#008577" font-weight="bold">Sum</text>
+    <path d="M376 163A101 101 0 0 0 368.312 124.349" fill="none" stroke="#233F6B" stroke-width="4.5"/>
+    <path d="M362.47 112.5 361 130 375 124Z" fill="#233F6B"/>
+    <g transform="translate(275 163) rotate(-30)">
+      <path d="M-223 0H202" stroke="#233F6B" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M225 0 199 -12 199 12Z" fill="#233F6B"/>
+      <path d="M33 -57.158V0" stroke="#C95314" stroke-width="3.4" stroke-dasharray="7 5"/>
+      <path d="M-33 57.158V0" stroke="#2168AD" stroke-width="3.4" stroke-dasharray="7 5"/>
+      <use xlink:href="#a" x="33"/>
+      <use xlink:href="#b" x="-33"/>
+    </g>
+    <use xlink:href="#means"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Before and after" id="transition">
+    <path d="M600 14V127 M600 199V412" stroke="#D9E2EB" stroke-width="2.3"/>
+    <path d="M561 163H622" fill="none" stroke="#586F86" stroke-width="6" stroke-linecap="round"/>
+    <path d="M640 163 615 150 615 176Z" fill="#586F86"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Coincident densities" id="sum-density">
+    <g clip-path="url(#window)">
+      <g transform="translate(275 363) scale(1.2 1.04)">
+        <use xlink:href="#density" fill="#E7EDF3"/>
+        <path d="M0 -72V0" stroke="#90A6BF" stroke-width="2.2" stroke-dasharray="6 5"/>
+        <use xlink:href="#density" stroke="#C95314" stroke-width="4.8" fill="none"/>
+        <use xlink:href="#density" stroke="#2168AD" stroke-width="4.8" stroke-dasharray="11 8" fill="none"/>
+      </g>
+    </g>
+    <use xlink:href="#density-axis"/>
+    <use xlink:href="#both" x="275" y="363"/>
+    <text x="275" y="413">Identical class distributions</text>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Densities after rotation" id="rotated-density" transform="translate(650 0)">
+    <g clip-path="url(#window)">
+      <g transform="translate(275 363) scale(1.2 1.04)">
+        <use xlink:href="#density" x="-36" fill="#D2E6F9" fill-opacity=".76"/>
+        <use xlink:href="#density" x="36" fill="#FCE1CC" fill-opacity=".68"/>
+        <path d="M-36 -72V0 M36 -72V0" stroke="#90A6BF" stroke-width="2.2" stroke-dasharray="6 5"/>
+        <use xlink:href="#density" x="36" stroke="#C95314" stroke-width="4.8" fill="none"/>
+        <use xlink:href="#density" x="-36" stroke="#2168AD" stroke-width="4.8" fill="none" stroke-dasharray="11 8"/>
+      </g>
+    </g>
+    <use xlink:href="#density-axis"/>
+    <use xlink:href="#b" x="231.8" y="363"/>
+    <use xlink:href="#a" x="318.2" y="363"/>
+    <text x="275" y="413">Different class means</text>
+  </g>
+</svg>

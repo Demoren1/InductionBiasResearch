@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="1100" height="390" viewBox="0 0 1100 390"
+     font-family="Liberation Sans" font-size="30" text-anchor="middle" fill="#192F45">
+  <title>Class projections along the sum and the difference</title>
+  <desc>Two equally likely Gaussian classes have means (1,−1) and (−1,1)
+    and identity covariance. In sum and difference coordinates both classes
+    have covariance 2I. The sum has mean zero for both classes. The difference
+    has mean +2 for A and −2 for B.</desc>
+  <defs>
+    <!-- Both panels use the same sum and difference coordinates, 30 px
+         per unit. The outer contour is one standard deviation from the mean. -->
+    <g id="clouds">
+      <g transform="translate(265,90)">
+        <circle r="42.426" fill="#FEF3EB" stroke="#F8CDAF" stroke-width="2"/>
+        <circle r="29.7" fill="#FCE1CC"/>
+        <circle r="18.9" fill="#F8CAA7"/>
+        <text x="-64" y="10" text-anchor="end" fill="#C95314" font-weight="bold">Class A</text>
+      </g>
+      <g transform="translate(265,210)">
+        <circle r="42.426" fill="#EAF3FC" stroke="#B6D5EF" stroke-width="2"/>
+        <circle r="29.7" fill="#D2E6F9"/>
+        <circle r="18.9" fill="#B3D4F5"/>
+        <text x="-64" y="10" text-anchor="end" fill="#2168AD" font-weight="bold">Class B</text>
+      </g>
+    </g>
+    <circle id="a" r="10.5" fill="#C95314" stroke="white" stroke-width="3"/>
+    <path id="b" d="M0,-13 13,0 0,13 -13,0 Z" fill="#2168AD"
+          stroke="white" stroke-width="3" stroke-linejoin="round"/>
+    <g id="both">
+      <path d="M-12,0 A12,12 0 0 1 12,0 Z" fill="#C95314"/>
+      <path d="M-12,0 A12,12 0 0 0 12,0 Z" fill="#2168AD"/>
+      <path d="M-12,0 H12" stroke="white" stroke-width="2.2"/>
+      <circle r="12" stroke="white" stroke-width="2.8" fill="none"/>
+    </g>
+    <!-- The four densities differ only in location. One unit is 36 px
+         and the variance is 2. Peaks at x = 193, 265, 337 give −2, 0, +2. -->
+    <path id="density"
+      d="M-229.1,0
+         C-220.62,-0.01 -212.13,-0.01 -203.65,-0.02
+         C-195.16,-0.04 -186.68,-0.07 -178.19,-0.16
+         C-169.71,-0.25 -161.22,-0.4 -152.74,-0.8
+         C-144.25,-1.2 -135.76,-1.85 -127.28,-3.16
+         C-118.79,-4.48 -110.31,-6.5 -101.82,-9.74
+         C-93.34,-12.99 -84.85,-17.53 -76.37,-23.37
+         C-67.88,-29.22 -59.4,-36.39 -50.91,-43.67
+         C-42.43,-50.95 -33.94,-58.24 -25.46,-63.54
+         C-16.97,-68.83 -8.49,-72 0,-72
+         C8.49,-72 16.97,-68.83 25.46,-63.54
+         C33.94,-58.24 42.43,-50.95 50.91,-43.67
+         C59.4,-36.39 67.88,-29.22 76.37,-23.37
+         C84.85,-17.53 93.34,-12.99 101.82,-9.74
+         C110.31,-6.5 118.79,-4.48 127.28,-3.16
+         C135.76,-1.85 144.25,-1.2 152.74,-0.8
+         C161.22,-0.4 169.71,-0.25 178.19,-0.16
+         C186.68,-0.07 195.16,-0.04 203.65,-0.02
+         C212.13,-0.01 220.62,-0.01 229.1,0"/>
+    <clipPath id="density-window">
+      <rect x="30" y="268" width="470" height="84"/>
+    </clipPath>
+    <g id="scale" fill="#53697F" font-size="28">
+      <path d="M30,347 H500 M193,347 v7 M265,347 v7 M337,347 v7"
+            stroke="#8193A3" stroke-width="2.4"/>
+      <text x="193" y="382">−2</text>
+      <text x="265" y="382">0</text>
+      <text x="337" y="382">+2</text>
+    </g>
+  </defs>
+  <g inkscape:groupmode="layer" inkscape:label="Panel titles" id="titles"
+     font-weight="bold" font-size="33">
+    <text x="265" y="31">Signed direction</text>
+    <text x="835" y="31">Discriminative direction</text>
+    <path d="M550,5 V386" stroke="#D7E0E7" stroke-width="2.4"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Same two classes" id="classes">
+    <use xlink:href="#clouds"/>
+    <use xlink:href="#clouds" x="570"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Sum projection" id="sum">
+    <path d="M40,150 H475" stroke="#008577" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M493,150 471,140 471,160 Z" fill="#008577"/>
+    <text x="445" y="129" font-weight="bold" fill="#008577">Sum</text>
+    <path d="M265,90 V150" stroke="#C95314" stroke-width="3.2" stroke-dasharray="6 4"/>
+    <path d="M265,210 V150" stroke="#2168AD" stroke-width="3.2" stroke-dasharray="6 4"/>
+    <use xlink:href="#a" x="265" y="90"/>
+    <use xlink:href="#b" x="265" y="210"/>
+    <use xlink:href="#both" x="265" y="150"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Difference projection" id="difference"
+     transform="translate(570,0)">
+    <path d="M471,249 V65" stroke="#8149A7" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M471,47 461,69 481,69 Z" fill="#8149A7"/>
+    <text x="455" y="160" fill="#8149A7" text-anchor="end"
+          font-size="28" font-weight="bold">Difference</text>
+    <path d="M265,90 H471" stroke="#C95314" stroke-width="3.2" stroke-dasharray="8 6"/>
+    <path d="M265,210 H471" stroke="#2168AD" stroke-width="3.2" stroke-dasharray="8 6"/>
+    <use xlink:href="#a" x="265" y="90"/>
+    <use xlink:href="#b" x="265" y="210"/>
+    <use xlink:href="#a" x="471" y="90"/>
+    <use xlink:href="#b" x="471" y="210"/>
+    <path d="M464,150 h14" stroke="#8149A7" stroke-width="3"/>
+    <g font-size="27" fill="#53697F">
+      <text x="507" y="99">+2</text>
+      <text x="507" y="159">0</text>
+      <text x="507" y="219">−2</text>
+    </g>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Identical sum densities" id="sum-curves">
+    <use xlink:href="#density" x="265" y="347" fill="#E7EDF3"/>
+    <use xlink:href="#scale"/>
+    <path d="M265,275 V347" stroke="#90A6BF" stroke-width="2.2" stroke-dasharray="6 5"/>
+    <use xlink:href="#density" x="265" y="347" stroke="#C95314" stroke-width="5" fill="none"/>
+    <use xlink:href="#density" x="265" y="347" stroke="#2168AD" stroke-width="5"
+         stroke-dasharray="11 8" fill="none"/>
+    <use xlink:href="#both" x="265" y="347"/>
+    <text x="124" y="303" font-weight="bold" fill="#2168AD">B</text>
+    <path d="M147,293 H190" stroke="#2168AD" stroke-width="4.5" stroke-dasharray="10 6"/>
+    <text x="406" y="303" font-weight="bold" fill="#C95314">A</text>
+    <path d="M340,293 H383" stroke="#C95314" stroke-width="4.5"/>
+  </g>
+  <g inkscape:groupmode="layer" inkscape:label="Overlapping difference densities" id="diff-curves"
+     transform="translate(570,0)">
+    <g clip-path="url(#density-window)" fill-opacity="0.68">
+      <use xlink:href="#density" x="193" y="347" fill="#D2E6F9"/>
+      <use xlink:href="#density" x="337" y="347" fill="#FCE1CC"/>
+    </g>
+    <use xlink:href="#scale"/>
+    <path d="M193,275 V347 M337,275 V347" stroke="#90A6BF" stroke-width="2.2" stroke-dasharray="6 5"/>
+    <g clip-path="url(#density-window)" fill="none" stroke-width="4.5">
+      <use xlink:href="#density" x="337" y="347" stroke="#C95314"/>
+      <use xlink:href="#density" x="193" y="347" stroke="#2168AD" stroke-dasharray="11 8"/>
+    </g>
+    <use xlink:href="#b" x="193" y="347"/>
+    <use xlink:href="#a" x="337" y="347"/>
+    <text x="110" y="302" font-weight="bold" fill="#2168AD">B</text>
+    <text x="420" y="302" font-weight="bold" fill="#C95314">A</text>
+  </g>
+</svg>

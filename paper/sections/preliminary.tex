@@ -80,12 +80,12 @@ a single task.
 
 Following \citet{han2016deep} and \citet{cardinaux2018iteratively},
 we represent weight sharing by assigning each weight an index into a
-table of numerical values called a \emph{codebook}. Let $K$ denote the
+table of numerical values called a \emph{codebook}. Let $N_C$ denote the
 number of positive indices available for weight assignment. Each task
-has its own codebook $\mathbf C=(C_0,\ldots,C_K)^{\mathsf T}\in\mathbb R^{K+1}$,
+has its own codebook $\mathbf C=(C_0,\ldots,C_{N_C})^{\mathsf T}\in\mathbb R^{N_C+1}$,
 where $C_0$ is reserved for absent connections. The assignments are
 shared across tasks and encoded by an \emph{assignment vector}
-$\mathbf a=(a_1,\ldots,a_P)^{\mathsf T}\in\{0,\ldots,K\}^P$.
+$\mathbf a=(a_1,\ldots,a_P)^{\mathsf T}\in\{0,\ldots,N_C\}^P$.
 The corresponding weights are given by
 \begin{equation}
     w_p=C_{a_p},\qquad C_0=0.
@@ -98,9 +98,9 @@ weights $w_p$ and $w_q$ may coincide on a particular task.
 
 Let $\mathcal C$ denote the set of admissible codebooks. Under ordinary
 weight sharing, $C_0$ is fixed at zero, while the remaining coefficients
-$C_1,\ldots,C_K$ vary independently, giving
+$C_1,\ldots,C_{N_C}$ vary independently, giving
 \[
-    \mathcal C=\{0\}\times\mathbb R^K.
+    \mathcal C=\{0\}\times\mathbb R^{N_C}.
 \]
 Additional constraints on the codebook allow us to express more general
 relationships between weights, such as sharing a coefficient with
@@ -123,7 +123,7 @@ of models is
 \subsection{Problem statement}
 \label{sec:problem-formulation}
 
-Let $\mathcal A_K:=\{0,\ldots,K\}^{P}$ denote the set of assignment vectors.
+Let $\mathcal A_{N_C}:=\{0,\ldots,N_C\}^{P}$ denote the set of assignment vectors.
 
 For a fixed assignment vector $\mathbf a$, we define the optimal risk
 on task $\tau$ as
@@ -139,7 +139,7 @@ that minimizes the expected optimal risk on a new task drawn from the
 same environment.
 \begin{equation}
     \mathbf a^\star
-    \in\operatorname*{arg\,min}_{\mathbf a\in\mathcal A_K}
+    \in\operatorname*{arg\,min}_{\mathbf a\in\mathcal A_{N_C}}
     \mathbb E_\tau R_\tau^\star(\mathbf a).
     \label{eq:optimal-structure}
 \end{equation}

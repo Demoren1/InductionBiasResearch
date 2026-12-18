@@ -76,9 +76,10 @@ the target fit.
 
 We choose the extracted structures at the largest train size and keep
 them fixed across the curve. At Adam rate $0.01$ we compare candidates
-over epochs 0 through 150. For aSRR, we compare the scales in $\Lambda$
-across all valid episodes. The scales for the fixed-budget ablations are
-$0$ for toroidal MNIST, $1$ for Aug-Omniglot, $4$ for FC100 and
+over epochs 0 through 150. For aSRR, we compare the rotation scales
+from Appendix~\ref{app:asrr-construction} across all valid episodes.
+The fixed-budget ablations select $0$ for toroidal MNIST,
+$1$ for Aug-Omniglot, $4$ for FC100 and
 Aug-miniImageNet, and $2$ for UCI HAR and WISDM. In the fixed-budget
 experiments with multiple candidate structures, the first four valid
 episodes select two finalists. The full rate and epoch search on all

@@ -1,0 +1,40 @@
+\documentclass[11pt,aspectratio=43]{beamer}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamercolor{page number in head/foot}{fg=black}
+
+% Match the signed assignment in paper/plots/srr_sign_pairs.pdf.
+\definecolor{codeOne}{HTML}{006D78}
+\definecolor{codeTwo}{HTML}{A24618}
+\definecolor{statistical}{HTML}{8149A7}
+\definecolor{rotated}{HTML}{233F6B}
+
+\title[Learning Transferable Neural Network Structure]{%
+  Learning Transferable\\Neural Network Structure}
+\author{Alexandr Udeneev, Oleg Bakhteev}
+\institute[MIPT]{Moscow Institute of Physics and Technology (MIPT)}
+\date{19 December 2026}
+
+\newcommand{\Cover}{%
+  \begin{frame}[plain,noframenumbering]
+    \centering
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+    \vspace{2em}
+    {\usebeamerfont{author}\insertauthor\par}
+    \vspace{.45em}
+    {\small\insertinstitute\par}
+    \vspace{1.4em}
+    {\usebeamerfont{date}\insertdate\par}
+  \end{frame}%
+}
+
+\newcommand{\TalkSlide}[2]{%
+  \begin{frame}{#1}
+    #2
+  \end{frame}%
+}
+
+\begin{document}
+\input{talk}
+\end{document}

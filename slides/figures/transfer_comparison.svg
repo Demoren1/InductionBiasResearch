@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="468" viewBox="0 0 1200 468" font-family="Liberation Sans, sans-serif" text-anchor="middle">
+  <title>Mean test accuracy of aSRR and three baselines across six MLP benchmarks</title>
+  <desc>At the largest training size for each benchmark, the mean test accuracy over three paired seeds is highest for aSRR. A green underline marks the second-highest accuracy in each row. aSRR size is the total storage for one task, including the packed structure, coefficients, biases and classifier, relative to the full Dense model. The aSRR column reports accuracy after adaptation with the decoded basis.</desc>
+  <!-- Baselines: paper/sections/transfer_classification_results.tex. aSRR: slides/experiments/storage/*.json, t32, largest train size. -->
+  <rect x="1051" width="148" height="464" y="0" fill="#E9F1F8"/>
+  <g transform="translate(0 21)">
+  <g id="headings">
+    <text x="8" y="29" font-size="32" fill="#192F45" text-anchor="start" font-weight="bold">Benchmark</text>
+    <text x="346" y="29" font-size="32" fill="#192F45" font-weight="bold">Train</text>
+    <text x="479" y="10" font-size="32" fill="#192F45" font-weight="bold">aSRR size</text>
+    <text x="479" y="43" font-size="26" fill="#485F76">(% of Dense)</text>
+    <text x="620" y="29" font-size="32" fill="#192F45" font-weight="bold">Dense</text>
+    <text x="769" y="29" font-size="32" fill="#192F45" font-weight="bold">MSR-FC</text>
+    <text x="951" y="29" font-size="32" fill="#192F45" font-weight="bold">Dense SVD</text>
+    <text x="1125" y="29" font-size="32" fill="#233F6B" font-weight="bold">aSRR</text>
+    <path d="M0,57H1200" stroke="#99AEC2" stroke-width="2.4"/>
+    <path d="M0,312H1200" stroke="#CAD7E2" stroke-width="2.1"/>
+  </g>
+  <g id="row-0">
+    <text x="8" y="100" font-size="32" fill="#192F45" text-anchor="start">Toroidal MNIST</text>
+    <text x="346" y="100" font-size="34" fill="#485F76">1,000</text>
+    <text x="479" y="100" font-size="34" fill="#485F76">135.46%</text>
+    <text x="620" y="100" font-size="37" fill="#192F45">86.08</text>
+    <text x="769" y="100" font-size="37" fill="#192F45">73.67</text>
+    <text x="951" y="100" font-size="37" fill="#192F45">88.83</text>
+    <path d="M906,107h90" stroke="#157A3F" stroke-width="4" stroke-linecap="round"/>
+    <text x="1125" y="100" font-size="37" fill="#233F6B" font-weight="bold">89.71</text>
+  </g>
+  <g id="row-1">
+    <text x="8" y="161" font-size="32" fill="#192F45" text-anchor="start">Aug-Omniglot</text>
+    <text x="346" y="161" font-size="34" fill="#485F76">75</text>
+    <text x="479" y="161" font-size="34" fill="#485F76">16.91%</text>
+    <text x="620" y="161" font-size="37" fill="#192F45">65.17</text>
+    <text x="769" y="161" font-size="37" fill="#192F45">69.57</text>
+    <text x="951" y="161" font-size="37" fill="#192F45">73.66</text>
+    <path d="M906,168h90" stroke="#157A3F" stroke-width="4" stroke-linecap="round"/>
+    <text x="1125" y="161" font-size="37" fill="#233F6B" font-weight="bold">75.79</text>
+  </g>
+  <g id="row-2">
+    <text x="8" y="222" font-size="32" fill="#192F45" text-anchor="start">Aug-miniImageNet</text>
+    <text x="346" y="222" font-size="34" fill="#485F76">2,500</text>
+    <text x="479" y="222" font-size="34" fill="#485F76">12.12%</text>
+    <text x="620" y="222" font-size="37" fill="#192F45">50.60</text>
+    <text x="769" y="222" font-size="37" fill="#192F45">51.47</text>
+    <path d="M724,229h90" stroke="#157A3F" stroke-width="4" stroke-linecap="round"/>
+    <text x="951" y="222" font-size="37" fill="#192F45">51.31</text>
+    <text x="1125" y="222" font-size="37" fill="#233F6B" font-weight="bold">52.46</text>
+  </g>
+  <g id="row-3">
+    <text x="8" y="283" font-size="32" fill="#192F45" text-anchor="start">FC100</text>
+    <text x="346" y="283" font-size="34" fill="#485F76">2,500</text>
+    <text x="479" y="283" font-size="34" fill="#485F76">22.78%</text>
+    <text x="620" y="283" font-size="37" fill="#192F45">60.45</text>
+    <text x="769" y="283" font-size="37" fill="#192F45">60.50</text>
+    <text x="951" y="283" font-size="37" fill="#192F45">60.99</text>
+    <path d="M906,290h90" stroke="#157A3F" stroke-width="4" stroke-linecap="round"/>
+    <text x="1125" y="283" font-size="37" fill="#233F6B" font-weight="bold">62.31</text>
+  </g>
+  <g id="row-4">
+    <text x="8" y="356" font-size="32" fill="#192F45" text-anchor="start">UCI HAR</text>
+    <text x="346" y="356" font-size="34" fill="#485F76">84</text>
+    <text x="479" y="356" font-size="34" fill="#485F76">209.00%</text>
+    <text x="620" y="356" font-size="37" fill="#192F45">93.43</text>
+    <text x="769" y="356" font-size="37" fill="#192F45">95.00</text>
+    <path d="M724,363h90" stroke="#157A3F" stroke-width="4" stroke-linecap="round"/>
+    <text x="951" y="356" font-size="37" fill="#192F45">93.21</text>
+    <text x="1125" y="356" font-size="37" fill="#233F6B" font-weight="bold">97.50</text>
+  </g>
+  <g id="row-5">
+    <text x="8" y="417" font-size="32" fill="#192F45" text-anchor="start">WISDM</text>
+    <text x="346" y="417" font-size="34" fill="#485F76">396</text>
+    <text x="479" y="417" font-size="34" fill="#485F76">20.45%</text>
+    <text x="620" y="417" font-size="37" fill="#192F45">59.77</text>
+    <text x="769" y="417" font-size="37" fill="#192F45">68.13</text>
+    <path d="M724,424h90" stroke="#157A3F" stroke-width="4" stroke-linecap="round"/>
+    <text x="951" y="417" font-size="37" fill="#192F45">67.21</text>
+    <text x="1125" y="417" font-size="37" fill="#233F6B" font-weight="bold">69.49</text>
+  </g>
+</g>
+</svg>
