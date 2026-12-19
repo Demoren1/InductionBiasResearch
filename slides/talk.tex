@@ -1,21 +1,44 @@
 \Cover
 
 \TalkSlide{Generalization through Structure}{%
+  \small
+  \setlength{\medskipamount}{3pt}
+  \setlength{\smallskipamount}{1.5pt}
   \begin{block}{Problem}
     Improve generalization on new related tasks
     \mbox{with limited training data.}
   \end{block}
 
-  \begin{block}{Motivation}
-    Weight sharing reduces the number of independent parameters that
-    must be estimated on a new task.
+  \begin{block}{Example of weight sharing}
+    \centering
+    \newcommand{\absentWeight}{\textcolor{black!35}{0}}
+    \setlength{\arraycolsep}{7pt}
+    \(\displaystyle
+      \underbrace{
+        \begin{pmatrix}
+          w_1 & \absentWeight & \absentWeight \\
+          w_2 & w_3 & \absentWeight \\
+          \absentWeight & w_4 & w_5 \\
+          \absentWeight & \absentWeight & w_6
+        \end{pmatrix}
+      }_{\text{\footnotesize Locally connected layer}}
+      \quad\xrightarrow{\text{Weight sharing}}\quad
+      \underbrace{
+        \begin{pmatrix}
+          \textcolor{codeOne}{c_1} & \absentWeight & \absentWeight \\
+          \textcolor{codeTwo}{c_2} & \textcolor{codeOne}{c_1} & \absentWeight \\
+          \absentWeight & \textcolor{codeTwo}{c_2} & \textcolor{codeOne}{c_1} \\
+          \absentWeight & \absentWeight & \textcolor{codeTwo}{c_2}
+        \end{pmatrix}
+      }_{\text{\footnotesize 1D convolution (Toeplitz)}}
+    \)\par
   \end{block}
 
   \begin{block}{Challenge}
     Tying the wrong weights can hide class differences.
   \end{block}
 
-  \begin{block}{Proposed Approach}
+  \begin{block}{Proposed approach}
     Infer weight-sharing patterns from networks trained on related
     tasks and refine them using labeled examples.
   \end{block}
@@ -23,14 +46,16 @@
 
 \TalkSlide{Problem Statement}{%
   \small
+  \setlength{\medskipamount}{3pt}
+  \setlength{\smallskipamount}{1.5pt}
   \setlength{\abovedisplayskip}{3pt}
   \setlength{\abovedisplayshortskip}{3pt}
   \setlength{\belowdisplayskip}{0pt}
   \setlength{\belowdisplayshortskip}{0pt}
 
   \begin{block}{Given}
-    A set of $T$ related tasks, their labeled datasets and independently
-    trained neural networks of the same architecture.
+    For each of $T$ related tasks $\tau$, a labeled sample from $P_\tau$
+    and an independently trained network of the same architecture.
   \end{block}
 
   \begin{block}{Shared parameterization}
@@ -42,9 +67,7 @@
       \qquad
       \underbrace{\mathbf c_\tau\in\mathbb R^m}_{\text{Task-specific coefficients}}
     \]
-  \end{block}
-
-  \begin{block}{Example}
+    \medskip
     \centering
     \(\displaystyle
       \begin{pmatrix} w_1\\w_2\\w_3\\w_4 \end{pmatrix}
@@ -70,68 +93,43 @@
   \end{block}
 
   \begin{block}{Objective}
-    \centering
-    \(\displaystyle
-      \mathbf B^\star \in
-      \operatorname*{arg\,min}_{\mathbf B\in\mathcal B_m}
-      \mathbb E_\tau R_\tau^\star(\mathbf B),
-      \qquad
-      R_\tau^\star(\mathbf B)
-      =\inf_{f\in\mathcal F_{\mathbf B}}R_\tau(f).
-    \)\par
-  \end{block}
-}
-
-\TalkSlide{Sign--Ratio Recovery (SRR)}{%
-  \small
-  \begin{block}{Key observation}
-    Rescaling a ReLU neuron preserves the ratios of its incoming weights.
-  \end{block}
-
-  \begin{block}{Ratio matching}
-    If two magnitude ratios match on all tasks and differ from $1$ on
-    at least one, pair the numerators and pair the denominators.
+    Let $\mathcal F_{\mathbf B}$ denote the class of networks with structure $\mathbf B$.
     \par\smallskip
     \centering
     \(\displaystyle
-      \left|\frac{\textcolor{codeOne}{w_{\tau,p}}}
-                  {\textcolor{codeTwo}{w_{\tau,q}}}\right|
-      =
-      \left|\frac{\textcolor{codeOne}{w_{\tau,u}}}
-                  {\textcolor{codeTwo}{w_{\tau,v}}}\right|
-      \quad \forall\tau
-      \qquad\Longrightarrow\qquad
-      \begin{cases}
-        \textcolor{codeOne}{p\leftrightarrow u},\\
-        \textcolor{codeTwo}{q\leftrightarrow v}.
-      \end{cases}
+      R_\tau(f)=\mathbb E_{(\mathbf x,y)\sim P_\tau}
+        \bigl[\ell(f(\mathbf x),y)\bigr],
+      \qquad
+      R_\tau^\star(\mathbf B)
+      =\inf_{f\in\mathcal F_{\mathbf B}}R_\tau(f).
+    \)\par\smallskip
+    \(\displaystyle
+      \mathbf B^\star \in
+      \operatorname*{arg\,min}_{\mathbf B\in\mathcal B_m}
+      \mathbb E_\tau R_\tau^\star(\mathbf B).
     \)\par
-  \end{block}
-
-  \begin{block}{Sign consistency}
-    Accept both ties only if each pair keeps its relative sign across tasks.
-  \end{block}
-
-  \begin{block}{Example}
-    \includegraphics[width=\linewidth]{figures/srr_sign_pairs.pdf}
   \end{block}
 }
 
-\TalkSlide{From Exact Ratios to Signed Merging}{%
+\TalkSlide{Learning Signed Weight Ties}{%
   \small
-  \setlength{\medskipamount}{2pt}
-  \setlength{\smallskipamount}{1pt}
-  \begin{block}{Limitation of SRR}
-    Even a small change in one weight can break an exact ratio match.
+  \setlength{\medskipamount}{3pt}
+  \setlength{\smallskipamount}{2pt}
+  \begin{block}{Sign--Ratio Recovery (SRR)}
+    If magnitude ratios match across all tasks and differ from $1$ on
+    at~least~one, pair the numerators and the denominators separately.
+    Each pair must preserve its relative sign across tasks.
+    \par\smallskip
+    \centering
+    \includegraphics[width=.94\linewidth]{figures/srr_sign_pairs.pdf}\par
   \end{block}
 
-  \begin{block}{SignedMerge}
-    Neurons in the same block share a basis but learn their own coefficients.
-    For one neuron, stack its weights across tasks as
-    $\mathbf Z=[\mathbf w_1,\ldots,\mathbf w_T]$.
-    Normalize the $r$ columns of $\mathbf B$ ($\pm1$ in one group, $0$ elsewhere).
-    Disjoint groups make the columns orthogonal.
-    \par
+  \begin{block}{SignedMerge for noisy weights}
+    Stack one neuron's incoming weights across tasks as
+    $\mathbf Z=[\mathbf w_1,\ldots,\mathbf w_T]$.\par
+    Each column of $\mathbf B$ is a normalized signed indicator of
+    \mbox{one of the $r$ disjoint groups.}
+    \par\smallskip
     {\centering
       \(\displaystyle
         \min_{\mathbf B}\,e(\mathbf B),
@@ -142,14 +140,9 @@
         \qquad
         \mathbf B^{\mathsf T}\mathbf B=\mathbf I_r.
       \)\par}
-    \vspace{2pt}
-    At each step, choose the merge and sign that minimize $e$.
-  \end{block}
-
-  \begin{block}{Exact recovery under Gaussian noise}
-    \centering
-    \includegraphics[width=.88\linewidth]{figures/srr_weight_noise.pdf}\par
-    At 1\% noise\qquad SRR \textbf{0/512}\qquad SignedMerge \textbf{512/512}
+    \smallskip
+    Greedily choose the merge and relative sign that minimize $e$
+    \mbox{until $r$ groups remain.}
   \end{block}
 }
 
@@ -302,93 +295,58 @@
   \end{block}
 }
 
-\TalkSlide{Experimental Setup}{%
-  \small
-  \begin{block}{Six classification benchmarks}
-    We use MLPs with one hidden ReLU layer. Within each comparison,
-    constrained methods use the same first-layer coefficient budget.
-  \end{block}
-  \begin{block}{Three disjoint sets of tasks}
-    \begin{minipage}[t]{.29\linewidth}
-      \centering
-      \textbf{Training tasks}\par\smallskip
-      Build candidate\\bases $\mathbf B(\lambda)$.
-    \end{minipage}\hfill
-    \(\longrightarrow\)\hfill
-    \begin{minipage}[t]{.29\linewidth}
-      \centering
-      \textbf{Validation tasks}\par\smallskip
-      Select $\lambda$, learning\\rate and epoch.
-    \end{minipage}\hfill
-    \(\longrightarrow\)\hfill
-    \begin{minipage}[t]{.29\linewidth}
-      \centering
-      \textbf{Test tasks}\par\smallskip
-      Fix $\mathbf B$, refit $\mathbf c_\tau$ and\\measure accuracy.
-    \end{minipage}
-  \end{block}
-  \begin{block}{Example tasks for the rotation study}
-    \includegraphics[width=\linewidth]{figures/rotation_tasks.pdf}\par
-    \centering
-    \textbf{We use the same test images as the training set grows.}\par
-  \end{block}
-}
-
 \TalkSlide{How Far Should We Rotate?}{%
   \small
-  \begin{block}{Three rotation rules at the same coefficient budget}
+  \setlength{\medskipamount}{2pt}
+  \setlength{\smallskipamount}{1pt}
+  \begin{block}{Experimental setup}
+    MLPs with one hidden ReLU layer. All constrained methods use
+    the same coefficient budget within each benchmark.
+    \par\vspace{4pt}
     \centering
-    \begin{minipage}[t]{.29\linewidth}
+    \begin{minipage}[c]{.265\linewidth}
       \centering
-      \textcolor{codeOne}{\textbf{No rotation}}\\[2pt]
-      $\phi=0$
-    \end{minipage}%
-    \begin{minipage}[t]{.30\linewidth}
+      \textbf{Training tasks}\\
+      Learn the bases
+    \end{minipage}\hfill
+    \(\longrightarrow\)\hfill
+    \begin{minipage}[c]{.275\linewidth}
       \centering
-      \textcolor{statistical}{\textbf{Full rotation}}\\[2pt]
-      $\phi=\theta$
-    \end{minipage}%
-    \begin{minipage}[t]{.41\linewidth}
+      \textbf{Validation tasks}\\
+      Select $\lambda$
+    \end{minipage}\hfill
+    \(\longrightarrow\)\hfill
+    \begin{minipage}[c]{.315\linewidth}
       \centering
-      \textcolor{rotated}{\textbf{aSRR}}\\[2pt]
-      $\phi=\min(1,\lambda e)\,\theta$
+      \textbf{Test tasks}\\
+      Refit the coefficients
     \end{minipage}\par
   \end{block}
-  \begin{block}{Mean test accuracy (\%) at the largest training sizes}
-    \includegraphics[width=\linewidth]{figures/rotation_choices.pdf}\par
-  \end{block}
-  \vspace{-2pt}
-  \centering
-  \textbf{We select one $\lambda$ per benchmark by mean validation accuracy.}\par
-}
-
-\TalkSlide{Transfer to Unseen Tasks}{%
-  \small
-  \begin{block}{Fully connected MLPs with validation-selected budgets}
-    We select the shared coefficient budget and the number of bases
-    by aSRR validation accuracy. Model size includes the compressed
-    structure and all parameters for one task.
-  \end{block}
+  \vspace{3pt}
   \begin{block}{Mean test accuracy (\%) over three paired runs}
-    \vspace{2pt}
-    \includegraphics[width=\linewidth]{figures/transfer_comparison.pdf}\par
+    \centering
+    \includegraphics[width=.91\linewidth]{figures/rotation_choices.pdf}\par
   \end{block}
-  \centering
-  \textbf{At the largest training sizes, aSRR leads on all six\\
-    benchmarks and uses less storage than Dense on four.}\par
+  \centering\textbf{The preferred rotation depends on the task distribution.}\par
 }
 
-\TalkSlide{Conclusion}{%
-  \begin{block}{Learning from related tasks}
-    Trained weights suggest which connections to tie.\\
-    Class labels guide the rotation of the resulting basis.
+\TalkSlide{Main Contributions}{%
+  \begin{block}{Proposed methods}
+    We introduce \textbf{SRR} to infer signed weight-sharing constraints
+    from trained networks and \textbf{aSRR} to refine the resulting
+    basis using labeled examples.
   \end{block}
-  \includegraphics[width=\linewidth]{figures/conclusion.pdf}\par
-  \smallskip
-  \centering
-  \textbf{This neuron still uses just one trainable coefficient.}\par
-  \begin{block}{Transfer to unseen tasks}
-    aSRR achieved the highest mean test accuracy on all six
-    MLP benchmarks at their largest training set sizes.
+
+  \begin{block}{Theoretical results}
+    \begin{itemize}
+      \setlength{\itemsep}{.6em}
+      \item We characterize identifiability and establish conditions for
+        exact recovery of the weight-sharing structure by SRR.
+      \item We prove the stability of SignedMerge and local convergence
+        of the aSRR subspace to the signed subspace.
+      \item Under a Gaussian model of binary tasks, we prove\\
+        \textbf{Bayes optimality of the population statistical subspace}\\
+        at fixed rank for every training sample size $n\geq 1$.
+    \end{itemize}
   \end{block}
 }
